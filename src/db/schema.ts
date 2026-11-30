@@ -62,7 +62,7 @@ export const churches = pgTable('churches', {
   form: text('form').notNull().default('Chi hội'),
   legalType: text('legal_type').notNull().default('Chính thức'),
   autonomy: text('autonomy'),
-  name: text('name').notNull(),
+  name: text('name').notNull().unique(),
   regionId: integer('region_id')
     .references(() => regions.id, { onDelete: 'restrict' }),
   foundedYear: integer('founded_year'),

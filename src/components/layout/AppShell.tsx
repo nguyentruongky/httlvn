@@ -44,16 +44,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh flex flex-col md:flex-row bg-slate-50 text-slate-900">
       {/* Desktop Left Sidebar */}
       <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-slate-200/80 bg-white px-4 py-6 z-20">
-        <div className="flex items-center gap-3 px-2.5 mb-8">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
-            <ShieldCheck className="h-5 w-5" />
+        <div className="flex items-center gap-3 px-2.5 mb-6">
+          <div className="flex h-10 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
+            <Church className="h-5 w-5" />
           </div>
           <div>
-            <p className="font-bold text-sm tracking-tight text-slate-900">
+            <p className="font-bold text-xs tracking-tight text-slate-900 leading-tight">
               Ban Đại diện Tin Lành TP. HCM
-            </p>
-            <p className="text-[11px] text-slate-500">
-              Quản Trị Hội Thánh 2026
             </p>
           </div>
         </div>
@@ -67,9 +64,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all active:scale-[0.98]",
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition-colors active:scale-[0.97]",
                   active
-                    ? "bg-slate-900 text-white shadow-xs"
+                    ? "bg-slate-900 text-white shadow-sm"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
@@ -79,10 +76,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
           {user && (
-            <div className="pt-4 border-t border-slate-200 mt-4">
+            <div className="pt-4 border-t border-slate-200 mt-5">
               <button
                 onClick={handleLogout}
-                className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 transition-all"
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors"
               >
                 <LogOut className="h-4 w-4" />
                 Đăng xuất
@@ -98,18 +95,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
             <ShieldCheck className="h-4 w-4" />
           </div>
-          <span className="font-bold text-base tracking-tight">
+          <span className="font-bold text-sm tracking-tight">
             Ban Đại diện Tin Lành TP. HCM
           </span>
         </div>
-        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
-          Dữ Liệu 2026
-        </span>
       </header>
 
       {/* Main Workspace */}
       <main className="flex-1 md:pl-64 pb-24 md:pb-12">
-        <div className="mx-auto max-w-5xl px-4 py-5 md:px-8 md:py-8">
+        <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-8">
           {children}
         </div>
       </main>
@@ -124,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.to}
               to={item.to}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 min-w-17 min-h-11 rounded-xl px-2 py-1 text-[11px] font-medium transition-transform active:scale-95",
+                "flex flex-col items-center justify-center gap-1 min-w-17 min-h-11 rounded-xl px-2 py-1 text-xs font-medium transition-transform active:scale-95",
                 active
                   ? "text-indigo-600"
                   : "text-slate-400 hover:text-slate-600",

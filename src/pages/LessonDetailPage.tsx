@@ -58,26 +58,26 @@ export function LessonDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="h-64 rounded-2xl bg-white border border-slate-200/70 animate-pulse" />
+      <div className="h-64 rounded-xl bg-white border border-slate-200/70 animate-pulse" />
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
         <FileText className="mx-auto h-10 w-10 text-slate-400 mb-3" />
-        <h2 className="text-base font-bold text-slate-900">Lỗi tải bài giảng</h2>
-        <p className="text-xs text-slate-500 mt-1">{error.message}</p>
+        <h2 className="text-sm font-bold text-slate-900 leading-tight">Lỗi tải bài giảng</h2>
+        <p className="text-sm text-slate-500 mt-1 leading-snug">{error.message}</p>
       </div>
     );
   }
 
   if (!lesson) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
         <FileText className="mx-auto h-10 w-10 text-slate-400 mb-3" />
-        <h2 className="text-base font-bold text-slate-900">Bài không tồn tại</h2>
-        <p className="text-xs text-slate-500 mt-1">Không tìm thấy bài giảng yêu cầu.</p>
+        <h2 className="text-sm font-bold text-slate-900 leading-tight">Bài không tồn tại</h2>
+        <p className="text-sm text-slate-500 mt-1 leading-snug">Không tìm thấy bài giảng yêu cầu.</p>
       </div>
     );
   }
@@ -101,11 +101,11 @@ export function LessonDetailPage() {
     <div className="space-y-6">
       <div>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
+          <span className="font-mono text-base font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md leading-none">
             {dateDisplay}
           </span>
         </div>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 leading-tight">
+        <h1 className="mt-2 text-xl font-bold tracking-tight text-slate-900 leading-tight">
           {lesson.title}
         </h1>
         {lesson.tags.length > 0 && (
@@ -114,7 +114,7 @@ export function LessonDetailPage() {
               <button
                 key={tag}
                 onClick={() => handleTagClick(tag)}
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTagColor(tag)} hover:opacity-80 transition-opacity cursor-pointer`}
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTagColor(tag)} hover:opacity-80 transition-opacity cursor-pointer leading-none`}
               >
                 {tag}
               </button>
@@ -132,15 +132,15 @@ export function LessonDetailPage() {
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <h3 className="text-xs font-semibold uppercase text-slate-500 mb-3">
+        <h3 className="text-xs font-semibold uppercase text-slate-500 mb-3 leading-none tracking-wider">
           Câu hỏi thảo luận
         </h3>
-        <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+        <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
           {lesson.questions}
         </p>
       </div>
 
-      <div className="text-xs text-slate-400 border-t border-slate-200 pt-3 mt-6">
+      <div className="text-xs text-slate-400 border-t border-slate-200 pt-3 mt-6 leading-snug">
         {lesson.contact}
       </div>
     </div>

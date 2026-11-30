@@ -1,5 +1,33 @@
 @import "tailwindcss";
 
+@theme {
+  /* ---- Typography scale (rem) ---- */
+  --text-xs: 0.875rem;   /* 14px — captions, helper text, form labels */
+  --text-sm: 1rem;       /* 16px — body copy, inputs, buttons */
+  --text-base: 1.125rem; /* 18px — body emphasis, card values */
+  --text-lg: 1.25rem;    /* 20px — section subheadings */
+  --text-xl: 1.5rem;     /* 24px — page titles (h1) */
+  --text-2xl: 1.875rem;  /* 30px — major section headings (h2) */
+  --text-3xl: 2.25rem;   /* 36px — app / marketing titles (h3) */
+
+  /* ---- Line heights ---- */
+  --leading-none: 1;
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-relaxed: 1.625;
+
+  /* ---- Border radius ---- */
+  --radius-md: 0.5rem;    /* 8px  — tags, small chips */
+  --radius-xl: 1rem;      /* 16px — cards, inputs, buttons, sheet items */
+  --radius-2xl: 1.5rem;   /* 24px — modals, drawers, page containers */
+  --radius-full: 9999px;  /* pills */
+
+  /* ---- Focus ring ---- */
+  --ring-color: rgba(99, 102, 241, 0.45); /* indigo-500 with alpha */
+  --ring-width: 2px;
+  --ring-offset-width: 2px;
+}
+
 @layer base {
   :root {
     --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -8,10 +36,17 @@
 
   * {
     -webkit-tap-highlight-color: transparent;
+    box-sizing: border-box;
   }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+      sans-serif;
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--slate-900);
+    background-color: var(--slate-50);
+    -webkit-font-smoothing: antialiased;
   }
 }
 

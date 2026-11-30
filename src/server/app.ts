@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { logger } from "hono/logger";
+import { serveStatic } from "hono/bun";
 import { hasDatabase } from "../db";
 import { dashboardRoute } from "./routes/dashboard";
 import { churchesRoute } from "./routes/churches";
@@ -34,6 +35,10 @@ const routes = app
   .route("/departments", departmentsRoute)
   .route("/giao-pham", pastorRoute)
   .route("/lessons", lessonsRoute);
+
+// Serve static files in production
+app.use("/*", serveStatic({ root: "./dist" }));
+app.get("/*", serveStatic({ path: "./dist/index.html" }));
 
 export type AppType = typeof routes;
 export default app;

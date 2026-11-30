@@ -3,7 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Users, Building, UserCircle2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { Input, Select, Textarea, Label } from '@/components/ui/form';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
+import { Card } from '@/components/ui/card';
 
 export function DepartmentsPage() {
   const queryClient = useQueryClient();
@@ -59,10 +61,10 @@ export function DepartmentsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 leading-tight">
             Ban Ngành & Mục Vụ
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1 leading-snug">
             Hệ thống ban chuyên môn từ cấp Ban Đại Diện Khu vực đến từng Chi hội cơ sở
           </p>
         </div>
@@ -74,61 +76,61 @@ export function DepartmentsPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-40 rounded-2xl bg-white border border-slate-200/70 animate-pulse" />
+            <div key={i} className="h-48 rounded-xl bg-white border border-slate-200/70 animate-pulse" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           {depts.map((dept) => (
-            <div
+            <Card
               key={dept.id}
-              className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-3"
+              className="p-4 space-y-3 hover:border-indigo-300/60 transition-colors"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
+                    <span className="font-mono text-base font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md leading-none">
                       {dept.code}
                     </span>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="text-base font-medium text-slate-500 leading-tight">
                       {dept.levelScope}
                     </span>
                   </div>
-                  <h2 className="mt-1.5 text-base font-bold text-slate-900">{dept.name}</h2>
+                  <h2 className="mt-1.5 text-sm font-bold text-slate-900 leading-tight">{dept.name}</h2>
                 </div>
               </div>
 
-              <p className="text-xs text-slate-600 leading-relaxed">{dept.description}</p>
+              <p className="text-sm text-slate-600 leading-relaxed">{dept.description}</p>
 
-              <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-slate-50 p-3 text-xs">
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm">
                 <div className="flex items-center gap-2">
                   <Building className="h-4 w-4 text-slate-400 shrink-0" />
                   <div>
-                    <p className="font-bold text-slate-900">{dept.activeUnitsCount} Chi hội</p>
-                    <p className="text-[10px] text-slate-500">Đang sinh hoạt</p>
+                    <p className="font-bold text-slate-900 leading-tight">{dept.activeUnitsCount} Chi hội</p>
+                    <p className="text-sm text-slate-500 leading-tight">Đang sinh hoạt</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-indigo-500 shrink-0" />
                   <div>
-                    <p className="font-bold text-slate-900">
+                    <p className="font-bold text-slate-900 leading-tight">
                       {dept.totalMembersCount.toLocaleString('vi-VN')}
                     </p>
-                    <p className="text-[10px] text-slate-500">Ban viên tham gia</p>
+                    <p className="text-sm text-slate-500 leading-tight">Ban viên tham gia</p>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-600">
+              <div className="pt-2 border-t border-slate-100 flex items-center gap-2 text-sm text-slate-600 leading-tight">
                 <UserCircle2 className="h-4 w-4 text-slate-400 shrink-0" />
                 <span>
                   <strong className="text-slate-900">{dept.headName}</strong> · {dept.headTitle}
                 </span>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
@@ -149,76 +151,82 @@ export function DepartmentsPage() {
         >
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Mã Ban</label>
-              <input
+              <Label htmlFor="dept-code">Mã Ban</Label>
+              <Input
+                id="dept-code"
                 type="text"
                 required
                 placeholder="BAN-XH"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase outline-none focus:border-indigo-600 min-h-[44px]"
+                className="w-full uppercase"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Phạm vi cấp</label>
-              <select
+              <Label htmlFor="dept-level-scope">Phạm vi cấp</Label>
+              <Select
+                id="dept-level-scope"
                 value={levelScope}
                 onChange={(e) => setLevelScope(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-600 min-h-[44px]"
+                className="w-full"
               >
                 <option value="Toàn Khu vực & Chi hội">Toàn Khu vực & Chi hội</option>
                 <option value="Ban Đại Diện TP.HCM">Ban Đại Diện TP.HCM</option>
                 <option value="Cấp Chi hội">Cấp Chi hội</option>
-              </select>
+              </Select>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Tên Ban Ngành</label>
-            <input
+            <Label htmlFor="dept-name">Tên Ban Ngành</Label>
+            <Input
+              id="dept-name"
               type="text"
               required
               placeholder="VD: Ban Y Tế & Từ Thiện Xã Hội"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-600 min-h-[44px]"
+              className="w-full"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Trưởng Ban</label>
-              <input
+              <Label htmlFor="dept-head-name">Trưởng Ban</Label>
+              <Input
+                id="dept-head-name"
                 type="text"
                 required
                 placeholder="Ms / Chấp sự..."
                 value={headName}
                 onChange={(e) => setHeadName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-600 min-h-[44px]"
+                className="w-full"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Chức danh</label>
-              <input
+              <Label htmlFor="dept-head-title">Chức danh</Label>
+              <Input
+                id="dept-head-title"
                 type="text"
                 value={headTitle}
                 onChange={(e) => setHeadTitle(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-600 min-h-[44px]"
+                className="w-full"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Chức năng & Nhiệm vụ</label>
-            <textarea
+            <Label htmlFor="dept-description">Chức năng & Nhiệm vụ</Label>
+            <Textarea
+              id="dept-description"
               rows={3}
               required
               placeholder="Mô tả hoạt động mục vụ của ban ngành..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-600"
+              className="w-full"
             />
           </div>
 

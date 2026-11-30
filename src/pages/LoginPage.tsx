@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { setToken, setUser, removeToken } from "@/lib/auth";
 import { LogIn, LogOut, ShieldCheck, ArrowLeft } from "lucide-react";
+import { Input, Label } from "@/components/ui/form";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -51,12 +52,14 @@ export function LoginPage() {
   if (user) {
     return (
       <div className="min-h-dvh flex items-center justify-center bg-slate-50 text-slate-900 px-4">
-        <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+        <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center gap-3 mb-6">
             <ShieldCheck className="h-6 w-6 text-indigo-600" />
-            <h1 className="text-xl font-bold tracking-tight">Đã đăng nhập</h1>
+            <h1 className="text-xl font-bold tracking-tight leading-tight">
+              Đã đăng nhập
+            </h1>
           </div>
-          <p className="text-slate-600 mb-6">
+          <p className="text-sm text-slate-600 mb-6 leading-relaxed">
             Bạn đang đăng nhập với tư vị quản trị viên:{" "}
             <span className="font-medium">{user.email}</span>
           </p>
@@ -81,43 +84,41 @@ export function LoginPage() {
 
   return (
     <div className="min-h-dvh flex items-center justify-center bg-slate-50 text-slate-900 px-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <div className="flex items-center gap-3 mb-6">
           <ShieldCheck className="h-6 w-6 text-indigo-600" />
-          <h1 className="text-xl font-bold tracking-tight">
+          <h1 className="text-xl font-bold tracking-tight leading-tight">
             Đăng nhập Quản Trị
           </h1>
         </div>
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 text-sm border border-red-100">
+          <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 text-xs border border-red-100">
             {error}
           </div>
         )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
+            <Label htmlFor="login-email">Email</Label>
+            <Input
+              id="login-email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
               placeholder="admin@htkv.vn"
+              className="bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
             />
           </div>
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-slate-700">
-              Mật khẩu
-            </label>
-            <input
+            <Label htmlFor="login-password">Mật khẩu</Label>
+            <Input
+              id="login-password"
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
               placeholder="••••••••"
+              className="bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
             />
           </div>
           <Button
@@ -126,7 +127,7 @@ export function LoginPage() {
             className="w-full"
             disabled={loading}
           >
-            {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+            {loading ? "Đăng nhập..." : "Đăng nhập"}
           </Button>
         </form>
       </div>

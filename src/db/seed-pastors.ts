@@ -49,7 +49,7 @@ async function seedPastors() {
         status: pastor.status,
         email: pastor.email,
         chucVu: pastor.chuc_vu,
-        namSih: pastor.nam_sinh,
+        namSinh: pastor.nam_sinh,
         tenNhiemSo: pastor.ten_nhiem_so,
         diaChi: pastor.dia_chi,
         regionId: pastor.region_id,
