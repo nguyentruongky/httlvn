@@ -5,6 +5,7 @@ import {
   useQueryClient,
   useInfiniteQuery,
 } from "@tanstack/react-query";
+import { useParams, useNavigate } from "@tanstack/react-router";
 import {
   Search,
   MoreVertical,
@@ -149,6 +150,43 @@ export function ChurchesPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  const params = useParams({ strict: false });
+  const navigate = useNavigate();
+  const churchIdParam = params.churchId ? Number(params.churchId) : null;
+
+  // Fetch church detail when churchId is in URL
+  useEffect(() => {
+    if (churchIdParam) {
+      const fetchChurch = async () => {
+        try {
+          const res = await api.api.churches[":id"].$get({
+            param: { id: String(churchIdParam) },
+          });
+          if (res.ok) {
+            const json = await res.json();
+            setSelectedChurch(json.church);
+            // Fetch pastors
+            const pastorsRes = await api.api.churches[":id"]["pastors"].$get({
+              param: { id: String(churchIdParam) },
+            });
+            if (pastorsRes.ok) {
+              const pastorsJson = await pastorsRes.json();
+              setChurchPastors(pastorsJson.pastors ?? []);
+            }
+          }
+        } catch {}
+      };
+      fetchChurch();
+    }
+  }, [churchIdParam]);
+
+  // Close popup clears URL param
+  useEffect(() => {
+    if (!selectedChurch && churchIdParam) {
+      navigate({ to: "/churches", search: { region: regionFilter, form: formFilter } });
+    }
+  }, [selectedChurch, churchIdParam, navigate, regionFilter, formFilter]);
 
   // Fetch available pastors for assignment
   const fetchAvailablePastors = async () => {
@@ -688,18 +726,8 @@ export function ChurchesPage() {
           {churchList.map((ch) => (
             <div
               key={ch.id}
-              onClick={async () => {
-                setSelectedChurch(ch);
-                setIsEditing(false);
-                try {
-                  const res = await api.api.churches[":id"]["pastors"].$get({
-                    param: { id: String(ch.id) },
-                  });
-                  if (res.ok) {
-                    const json = await res.json();
-                    setChurchPastors(json.pastors ?? []);
-                  }
-                } catch {}
+              onClick={() => {
+                navigate({ to: `/churches/${ch.id}`, search: { region: regionFilter, form: formFilter } });
               }}
               className="rounded-xl border border-slate-200/80 bg-white p-4 hover:border-indigo-300 transition-colors active:scale-[0.99] cursor-pointer"
             >
@@ -845,7 +873,6 @@ export function ChurchesPage() {
                     selectedChurch.form === "Hội nhánh" ||
                     selectedChurch.form === "Điểm nhóm") && (
                     <Badge variant="default" className="px-3 py-1.5">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 mr-1.5" />
                       {selectedChurch.regionName ?? "Khu vực I"}
                     </Badge>
                   )}

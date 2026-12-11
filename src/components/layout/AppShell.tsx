@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   LogOut,
   BookOpen,
+  CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getUser, removeToken } from "@/lib/auth";
@@ -19,6 +20,7 @@ const navItems = [
   // { to: "/departments", label: "Ban ngành", icon: Layers },
   { to: "/giao-pham", label: "Giáo phẩm", icon: UserCheck },
   { to: "/lessons", label: "Bài học", icon: BookOpen },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -118,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.to}
               to={item.to}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 min-w-17 min-h-11 rounded-xl px-2 py-1 text-xs font-medium transition-transform active:scale-95",
+                "flex flex-1 min-w-0 flex-col items-center justify-center gap-1 min-h-11 rounded-xl px-1 py-1 text-xs font-medium transition-transform active:scale-95",
                 active
                   ? "text-indigo-600"
                   : "text-slate-400 hover:text-slate-600",

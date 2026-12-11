@@ -12,6 +12,7 @@ import { PastorPage } from './pages/PastorPage';
 import { LoginPage } from './pages/LoginPage';
 import { LessonsPage } from './pages/LessonsPage';
 import { LessonDetailPage } from './pages/LessonDetailPage';
+import { CalendarPage } from './pages/CalendarPage';
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -30,6 +31,12 @@ const dashboardRoute = createRoute({
 const churchesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/churches',
+  component: ChurchesPage,
+});
+
+const churchDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/churches/$churchId',
   component: ChurchesPage,
 });
 
@@ -63,9 +70,17 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
+const calendarRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/calendar',
+  component: CalendarPage,
+});
+
 const routeTree = rootRoute.addChildren([
+  calendarRoute,
   dashboardRoute,
   churchesRoute,
+  churchDetailRoute,
   departmentsRoute,
   pastorRoute,
   lessonsRoute,

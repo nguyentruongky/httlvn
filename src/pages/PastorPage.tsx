@@ -5,6 +5,7 @@ import {
   useQueryClient,
   useInfiniteQuery,
 } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Search,
   Phone,
@@ -59,15 +60,13 @@ export function PastorPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedPerson, setSelectedPerson] = useState<PastorItem | null>(null);
-  const [selectedChurch, setSelectedChurch] = useState<any>(null);
-  const [churchPastors, setChurchPastors] = useState<any[]>([]);
   const [selectedOrganization, setSelectedOrganization] = useState<any>(null);
-  const [churchLoading, setChurchLoading] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const isMobile = useMediaQuery("(max-width: 767px)");
   const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [editingPerson, setEditingPerson] = useState<PastorItem | null>(null);
   const [editingChurch, setEditingChurch] = useState<any>(null);
@@ -149,7 +148,11 @@ export function PastorPage() {
       queryKey: ["pastor", debouncedSearch],
       queryFn: async ({ pageParam = 1 }) => {
         const res = await api.api["giao-pham"].$get({
-          query: { page: String(pageParam), limit: "20", ...(debouncedSearch ? { q: debouncedSearch } : {}) },
+          query: {
+            page: String(pageParam),
+            limit: "20",
+            ...(debouncedSearch ? { q: debouncedSearch } : {}),
+          },
         });
         if (!res.ok) throw new Error("Failed to load pastor");
         return (await res.json()) as PastorPage;
@@ -181,34 +184,12 @@ export function PastorPage() {
   const totalPastors =
     data?.pages[data.pages.length - 1]?.total ?? pastorList.length;
 
-  const handleChurchClick = async (churchId: number | null) => {
+  const handleChurchClick = (churchId: number | null) => {
     if (!churchId) return;
-    setChurchLoading(true);
-    try {
-      setSelectedOrganization(null);
-      setChurchPastors([]);
-      const [churchRes, pastorsRes] = await Promise.all([
-        api.api.churches[":id"].$get({
-          param: { id: String(churchId) },
-        }),
-        api.api.churches[":id"]["pastors"].$get({
-          param: { id: String(churchId) },
-        }),
-      ]);
-      if (!churchRes.ok) throw new Error("Failed to load church");
-      const churchJson = await churchRes.json();
-      setSelectedChurch(churchJson.church);
-      if (pastorsRes.ok) {
-        const pastorsJson = await pastorsRes.json();
-        setChurchPastors(pastorsJson.pastors ?? []);
-      }
-    } finally {
-      setChurchLoading(false);
-    }
+    navigate({ to: `/churches/${churchId}` });
   };
 
   const handlePastorClick = async (pastorName: string) => {
-    setChurchLoading(true);
     try {
       const res = await api.api["giao-pham"][":name"].$get({
         param: { name: encodeURIComponent(pastorName) },
@@ -230,18 +211,12 @@ export function PastorPage() {
           isInHcm: false,
         })),
       });
-      setSelectedChurch(null);
-      setChurchPastors([]);
-    } finally {
-      setChurchLoading(false);
-    }
+    } catch {}
   };
 
   const handleOrganizationClick = async (organizationId: number | null) => {
     if (!organizationId) return;
-    setChurchLoading(true);
     try {
-      setSelectedChurch(null);
       const res = await api.api["giao-pham"]["organizations"][":id"].$get({
         param: { id: String(organizationId) },
       });
@@ -251,13 +226,10 @@ export function PastorPage() {
         ...json.organization,
         pastors: json.pastors,
       });
-    } finally {
-      setChurchLoading(false);
-    }
+    } catch {}
   };
 
   const handlePastorClickFromOrg = async (pastorName: string) => {
-    setChurchLoading(true);
     try {
       const res = await api.api["giao-pham"][":name"].$get({
         param: { name: encodeURIComponent(pastorName) },
@@ -280,9 +252,7 @@ export function PastorPage() {
         })),
       });
       setSelectedOrganization(null);
-    } finally {
-      setChurchLoading(false);
-    }
+    } catch {}
   };
 
   const updatePastorMutation = useMutation({
@@ -551,13 +521,13 @@ export function PastorPage() {
               {(() => {
                 const hasAnyData = Boolean(
                   selectedPerson.phone ||
-                    selectedPerson.email ||
-                    selectedPerson.chucVu ||
-                    selectedPerson.namSinh ||
-                    selectedPerson.tenNhiemSo ||
-                    selectedPerson.nhuDanh ||
-                    selectedPerson.diaChi ||
-                    selectedPerson.assignments.length > 0,
+                  selectedPerson.email ||
+                  selectedPerson.chucVu ||
+                  selectedPerson.namSinh ||
+                  selectedPerson.tenNhiemSo ||
+                  selectedPerson.nhuDanh ||
+                  selectedPerson.diaChi ||
+                  selectedPerson.assignments.length > 0,
                 );
                 if (!hasAnyData) return null;
                 return (
@@ -726,190 +696,13 @@ export function PastorPage() {
           )}
         </ResponsiveSheet>
 
-        {/* Church Detail Sheet */}
-        <ResponsiveSheet
-          open={Boolean(selectedChurch)}
-          onOpenChange={(open) => !open && setSelectedChurch(null)}
-          title={
-            selectedChurch
-              ? displayChurchName(
-                  selectedChurch.form,
-                  selectedChurch.shortName ?? selectedChurch.name,
-                )
-              : ""
-          }
-        >
-          {churchLoading ? (
-            <div className="h-64 rounded-xl bg-white border border-slate-200/70 animate-pulse" />
-          ) : (
-            selectedChurch && (
-              <div className="space-y-4 text-xs">
-                <div className="grid grid-cols-2 gap-3">
-                  {selectedChurch.legalType !== "Cơ quan" && (
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-xs text-slate-400 leading-tight">
-                        Pháp lý & Tự trị
-                      </p>
-                      <p className="mt-1 font-bold text-base text-slate-900 leading-tight">
-                        {selectedChurch.legalType}
-                        {selectedChurch.autonomy
-                          ? ` · ${selectedChurch.autonomy}`
-                          : ""}
-                      </p>
-                    </div>
-                  )}
-                  {(selectedChurch.form === "Chi hội" ||
-                    selectedChurch.form === "Hội nhánh" ||
-                    selectedChurch.form === "Điểm nhóm") && (
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-xs text-slate-400 leading-tight">
-                        Năm thành lập
-                      </p>
-                      <p className="mt-1 font-bold text-base text-slate-900 flex items-center gap-1.5 leading-tight">
-                        <Calendar className="h-4 w-4 text-slate-400" />
-                        {selectedChurch.foundedYear ?? "Chưa cập nhật"}
-                      </p>
-                    </div>
-                  )}
-                  {(selectedChurch.form === "Chi hội" ||
-                    selectedChurch.form === "Hội nhánh" ||
-                    selectedChurch.form === "Điểm nhóm") && (
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-xs text-slate-400 leading-tight">
-                        Khu vực
-                      </p>
-                      <p className="mt-1 font-bold text-base text-slate-900 flex items-center gap-1.5 leading-tight">
-                        <MapPin className="h-4 w-4 text-slate-400" />
-                        {selectedChurch.regionName ?? "Khu vực I"}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {(selectedChurch.form === "Chi hội" ||
-                  selectedChurch.form === "Hội nhánh" ||
-                  selectedChurch.form === "Điểm nhóm") && (
-                  <div className="rounded-xl border border-slate-200/80 p-3 space-y-2">
-                    <div>
-                      <p className="text-xs font-semibold text-indigo-600 uppercase tracking-wider leading-none">
-                        Địa chỉ sau sáp nhập 2026
-                      </p>
-                      <p className="mt-1 text-xs font-medium text-slate-900 leading-tight">
-                        {selectedChurch.newAddress ? (
-                          <a
-                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.newAddress)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="cursor-pointer"
-                          >
-                            {selectedChurch.newAddress}
-                          </a>
-                        ) : (
-                          "—"
-                        )}
-                      </p>
-                    </div>
-
-                    {selectedChurch.oldAddress && (
-                      <div className="pt-2 border-t border-slate-100">
-                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider leading-none">
-                          Địa chỉ cũ
-                        </p>
-                        <p className="mt-1 text-sm text-slate-700 leading-tight">
-                          <a
-                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.oldAddress)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="cursor-pointer"
-                          >
-                            {selectedChurch.oldAddress}
-                          </a>
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {(selectedChurch.form === "Chi hội" ||
-                  selectedChurch.form === "Hội nhánh" ||
-                  selectedChurch.form === "Điểm nhóm") && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-slate-200/80 p-3">
-                      <p className="text-xs font-semibold uppercase text-slate-400 tracking-wider leading-none">
-                        Số tín hữu
-                      </p>
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <Users className="h-3.5 w-3.5 text-indigo-600" />
-                        <span className="text-base font-bold text-slate-900 leading-tight">
-                          {selectedChurch.memberCount.toLocaleString("vi-VN")}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-slate-200/80 p-3">
-                      <p className="text-xs font-semibold uppercase text-slate-400 tracking-wider leading-none">
-                        Tín hữu trung tín
-                      </p>
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <Calendar className="h-3.5 w-3.5 text-indigo-600" />
-                        <span className="text-base font-bold text-slate-900 leading-tight">
-                          {selectedChurch.regularAttendanceCount.toLocaleString(
-                            "vi-VN",
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {churchPastors.length > 0 && (
-                  <div className="rounded-xl border border-slate-200/80 p-3 space-y-2">
-                    <p className="text-xs font-semibold uppercase text-slate-400 tracking-wider leading-none">
-                      Giáo phẩm
-                    </p>
-                    <div className="space-y-1.5">
-                      {churchPastors.map((p) => (
-                        <div
-                          key={p.id || p.name}
-                          className="flex items-center justify-between gap-3 rounded-lg bg-white py-2 transition-colors cursor-pointer"
-                          onClick={() => handlePastorClick(p.name)}
-                        >
-                          <div className="flex items-center gap-2">
-                            <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                            <div>
-                              {p.title ? (
-                                <div className="text-xs text-slate-500 leading-tight">
-                                  {p.title}
-                                </div>
-                              ) : null}
-                              <div className="text-xs font-medium text-slate-900 leading-tight">
-                                {p.name}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <span className="shrink-0 rounded bg-white border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600 leading-tight">
-                              {p.role}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )
-          )}
-        </ResponsiveSheet>
-
         {/* Organization Detail Sheet */}
         <ResponsiveSheet
           open={Boolean(selectedOrganization)}
           onOpenChange={(open) => !open && setSelectedOrganization(null)}
           title={selectedOrganization ? selectedOrganization.name : ""}
         >
-          {churchLoading ? (
-            <div className="h-64 rounded-xl bg-white border border-slate-200/70 animate-pulse" />
-          ) : selectedOrganization && selectedOrganization.pastors ? (
+          {selectedOrganization && selectedOrganization.pastors && (
             <div className="space-y-4 text-xs">
               <div className="rounded-xl border border-slate-200/80 p-3 space-y-2">
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider leading-none">
@@ -950,7 +743,7 @@ export function PastorPage() {
                 </div>
               </div>
             </div>
-          ) : null}
+          )}
         </ResponsiveSheet>
       </div>
 
@@ -1175,7 +968,9 @@ export function PastorPage() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="edit-church-founded-year">Năm thành lập</Label>
+                  <Label htmlFor="edit-church-founded-year">
+                    Năm thành lập
+                  </Label>
                   <Input
                     id="edit-church-founded-year"
                     type="number"

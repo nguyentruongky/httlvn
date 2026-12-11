@@ -1,0 +1,334 @@
+[
+  {
+    "id": "event-1",
+    "title": "Huấn Luyện Mục Vụ Hướng Dẫn Thiếu Niên – Khóa 2 (Đợt 1)",
+    "location": "VP Cơ sở 2 TLH",
+    "start": "2027-01-09",
+    "end": "2027-01-09"
+  },
+  {
+    "id": "event-2",
+    "title": "Huấn Luyện Mục Vụ Hướng Dẫn Thiếu Niên – Khóa 2 (Đợt 1)",
+    "location": "VP Cơ sở 2 TLH",
+    "start": "2027-01-16",
+    "end": "2027-01-16"
+  },
+  {
+    "id": "event-3",
+    "title": "Bồi Linh – Thuyết Trình – Hội Thảo: “Truyền Giáo Vì Tình Bạn” dành cho Giáo phẩm, Chấp sự và Nhân sự",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-01-19",
+    "end": "2027-01-19",
+    "startTime": "08:30",
+    "endTime": "15:45"
+  },
+  {
+    "id": "event-4",
+    "title": "Ngợi Khen - Thờ Phượng Đầu Năm (Thanh Niên)",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-02-20",
+    "end": "2027-02-20",
+    "startTime": "18:00",
+    "endTime": "21:00"
+  },
+  {
+    "id": "event-5",
+    "title": "Thánh Kinh Căn Bản Dài Hạn – TT Sài Gòn – Năm III",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-02-22",
+    "end": "2027-02-25",
+    "startTime": "18:00",
+    "endTime": "21:00"
+  },
+  {
+    "id": "event-6",
+    "title": "Huấn luyện Kỹ năng Dạy Đạo Dành Cho Giáo viên hướng dẫn (Đợt 1) – Chủ đề: Kêu gọi, trách nhiệm và sứ mạng",
+    "location": "thông báo sau",
+    "start": "2027-03-11",
+    "end": "2027-03-13"
+  },
+  {
+    "id": "event-7",
+    "title": "Thờ Phượng Chúa, Bồi Linh & Hiệp Nguyện Giáo Phẩm và Chấp Sự Toàn TP.HCM năm 2027 (Quý I)",
+    "location": "Nhà thờ Tin Lành Sài Gòn",
+    "start": "2027-03-12",
+    "end": "2027-03-12",
+    "startTime": "08:30"
+  },
+  {
+    "id": "event-8",
+    "title": "Tập Huấn Giáo viên Thánh Kinh Hè 2027",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-03-30",
+    "end": "2027-04-01"
+  },
+  {
+    "id": "event-9",
+    "title": "Bồi Dưỡng Kỹ Năng Chấp Sự",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-04-10",
+    "end": "2027-04-10"
+  },
+  {
+    "id": "event-10",
+    "title": "Trại Ban Điều Hành Thiếu niên Tp. Hồ Chí Minh",
+    "location": "TP. Đồng Nai",
+    "start": "2027-04-16",
+    "end": "2027-04-16"
+  },
+  {
+    "id": "event-11",
+    "title": "Thánh Kinh Căn Bản Dài Hạn – TT Sài Gòn – Năm III",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-04-19",
+    "end": "2027-04-22",
+    "startTime": "18:00",
+    "endTime": "21:00"
+  },
+  {
+    "id": "event-12",
+    "title": "Bồi Linh Giáo Viên Hướng Dẫn Thiếu Nhi Toàn Tp. HCM (Lần 1)",
+    "location": "Nhà thờ Tin Lành Sài Gòn",
+    "start": "2027-04-24",
+    "end": "2027-04-24"
+  },
+  {
+    "id": "event-13",
+    "title": "Thờ Phượng Chúa, Bồi Linh & Hiệp Nguyện Giáo Phẩm Toàn TP. Hồ Chí Minh 2027 (Lần 1)",
+    "location": "Nhà thờ Tin Lành Bình Trị Đông",
+    "start": "2027-05-04",
+    "end": "2027-05-04",
+    "startTime": "08:30"
+  },
+  {
+    "id": "event-14",
+    "title": "Huấn luyện Kỹ năng Dạy Đạo Dành Cho Giáo viên hướng dẫn (Đợt 2) – Chủ đề: Phương Pháp soạn và dạy Kinh Thánh",
+    "location": "thông báo sau",
+    "start": "2027-05-13",
+    "end": "2027-05-15"
+  },
+  {
+    "id": "event-15",
+    "title": "Huấn Luyện Mục Vụ Hướng Dẫn Thiếu Niên – Khóa 2 (Đợt 2)",
+    "location": "Nhà thờ Tin Lành Tân Hòa Đông",
+    "start": "2027-05-15",
+    "end": "2027-05-15"
+  },
+  {
+    "id": "event-16",
+    "title": "Huấn Luyện Mục Vụ Hướng Dẫn Thiếu Niên – Khóa 2 (Đợt 2)",
+    "location": "Nhà thờ Tin Lành Tân Hòa Đông",
+    "start": "2027-05-22",
+    "end": "2027-05-22"
+  },
+  {
+    "id": "event-17",
+    "title": "Mission Trip (chương trình truyền giáo ngắn hạn - Thanh Niên)",
+    "location": "Viêng Chăn - Lào",
+    "start": "2027-05-17",
+    "end": "2027-05-22"
+  },
+  {
+    "id": "event-18",
+    "title": "Khai Mạc Bóng Đá Nam Thiếu niên Tp. Hồ Chí Minh",
+    "location": "thông báo sau",
+    "start": "2027-06-11",
+    "end": "2027-06-11"
+  },
+  {
+    "id": "event-19",
+    "title": "Thờ Phượng Chúa, Bồi Linh & Hiệp Nguyện Giáo Phẩm và Chấp Sự Toàn TP.HCM năm 2027 (Quý II)",
+    "location": "Nhà thờ Tin Lành Ngãi Giao",
+    "start": "2027-06-18",
+    "end": "2027-06-18",
+    "startTime": "08:30"
+  },
+  {
+    "id": "event-20",
+    "title": "Thánh Kinh Căn Bản Dài Hạn – TT Sài Gòn – Năm III",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-06-21",
+    "end": "2027-06-24",
+    "startTime": "18:00",
+    "endTime": "21:00"
+  },
+  {
+    "id": "event-21",
+    "title": "Trại hè Thiếu niên – Đợt 1",
+    "location": "Đà Lạt",
+    "start": "2027-07-01",
+    "end": "2027-07-03"
+  },
+  {
+    "id": "event-22",
+    "title": "Thánh Kinh Căn Bản Ngắn Hạn – Trung Tâm Bình Dương – Năm IV",
+    "location": "Nhà thờ Tin Lành Lái Thiêu",
+    "start": "2027-07-05",
+    "end": "2027-07-17"
+  },
+  {
+    "id": "event-23",
+    "title": "Trại hè Thiếu niên – Đợt 2",
+    "location": "Đà Lạt",
+    "start": "2027-07-12",
+    "end": "2027-07-14"
+  },
+  {
+    "id": "event-24",
+    "title": "Trại hè Thiếu niên – Đợt 3",
+    "location": "Đà Lạt",
+    "start": "2027-07-15",
+    "end": "2027-07-17"
+  },
+  {
+    "id": "event-25",
+    "title": "Thánh Kinh Căn Bản Ngắn Hạn – Trung Tâm Sài Gòn – Năm I",
+    "location": "Nhà thờ Tin Lành Gia Định",
+    "start": "2027-07-18",
+    "end": "2027-07-30"
+  },
+  {
+    "id": "event-26",
+    "title": "Thánh Kinh Căn Bản Ngắn Hạn – Trung Tâm Vũng Tàu – Năm I",
+    "location": "Nhà thờ Tin Lành Vũng Tàu",
+    "start": "2027-07-18",
+    "end": "2027-07-30"
+  },
+  {
+    "id": "event-27",
+    "title": "Trại hè Thiếu niên – Đợt 4",
+    "location": "Đà Lạt",
+    "start": "2027-07-19",
+    "end": "2027-07-21"
+  },
+  {
+    "id": "event-28",
+    "title": "Hội Thao và Bế Mạc Giải Bóng Đá Nam Thiếu niên Tp. Hồ Chí Minh",
+    "location": "thông báo sau",
+    "start": "2027-08-08",
+    "end": "2027-08-08"
+  },
+  {
+    "id": "event-29",
+    "title": "Huấn luyện Kỹ năng Dạy Đạo Dành Cho Giáo viên hướng dẫn (Đợt 3) – Chủ đề: Sáng tạo và sử dụng thị cụ",
+    "location": "thông báo sau",
+    "start": "2027-08-12",
+    "end": "2027-08-14"
+  },
+  {
+    "id": "event-30",
+    "title": "Bồi Linh và Hội Thảo Dành Cho Giáo Phẩm",
+    "location": "Nhà thờ Tin Lành Tô Hiến Thành",
+    "start": "2027-08-21",
+    "end": "2027-08-21"
+  },
+  {
+    "id": "event-31",
+    "title": "Thánh Kinh Căn Bản Dài Hạn – TT Sài Gòn – Năm III",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-08-23",
+    "end": "2027-08-26",
+    "startTime": "18:00",
+    "endTime": "21:00"
+  },
+  {
+    "id": "event-32",
+    "title": "Trại Tĩnh Tâm Mùa Thu (Thanh Niên)",
+    "location": "Mũi Kê Gà – Mũi Né",
+    "start": "2027-08-30",
+    "end": "2027-09-02"
+  },
+  {
+    "id": "event-33",
+    "title": "Thờ Phượng Chúa, Bồi Linh & Hiệp Nguyện Giáo Phẩm và Chấp Sự Toàn TP.HCM năm 2027 (Quý III)",
+    "location": "Nhà thờ Tin Lành Bình Dương",
+    "start": "2027-09-10",
+    "end": "2027-09-10",
+    "startTime": "08:30"
+  },
+  {
+    "id": "event-34",
+    "title": "Bồi Linh – Hội Thảo “Rút Kinh Nghiệm Sau 06 Tháng Thực Hiện Công Tác Truyền Giáo cho Giáo phẩm, Chấp sự, Nhân sự”",
+    "location": "Nhà thờ Tin Lành Sài Gòn",
+    "start": "2027-09-11",
+    "end": "2027-09-11",
+    "startTime": "08:45",
+    "endTime": "16:00"
+  },
+  {
+    "id": "event-35",
+    "title": "Huấn Luyện Mục Vụ Hướng Dẫn Thiếu Niên – Khóa 2 (Đợt 3)",
+    "location": "Nhà thờ Tin Lành Gò Vấp",
+    "start": "2027-09-11",
+    "end": "2027-09-11"
+  },
+  {
+    "id": "event-36",
+    "title": "Huấn Luyện Mục Vụ Hướng Dẫn Thiếu Niên – Khóa 2 (Đợt 3)",
+    "location": "Nhà thờ Tin Lành Gò Vấp",
+    "start": "2027-09-18",
+    "end": "2027-09-18"
+  },
+  {
+    "id": "event-37",
+    "title": "Huấn Luyện Giáo Viên Trường Chúa Nhật",
+    "location": "Nhà thờ Tin Lành Thông Tây Hội",
+    "start": "2027-09-25",
+    "end": "2027-09-25"
+  },
+  {
+    "id": "event-38",
+    "title": "Thờ Phượng Chúa, Bồi Linh & Hiệp Nguyện Giáo Phẩm Toàn TP. Hồ Chí Minh 2027 (Lần 2)",
+    "location": "Nhà thờ Tin Lành Thủ Đức",
+    "start": "2027-10-05",
+    "end": "2027-10-05",
+    "startTime": "08:30"
+  },
+  {
+    "id": "event-39",
+    "title": "Huấn luyện Kỹ năng Dạy Đạo Dành Cho Giáo viên hướng dẫn (Đợt 4) – Chủ đề: Quản lý lớp học và tâm lý trẻ",
+    "location": "thông báo sau",
+    "start": "2027-10-14",
+    "end": "2027-10-16"
+  },
+  {
+    "id": "event-40",
+    "title": "Thánh Kinh Căn Bản Dài Hạn – TT Sài Gòn – Năm III",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-10-25",
+    "end": "2027-10-28",
+    "startTime": "18:00",
+    "endTime": "21:00"
+  },
+  {
+    "id": "event-41",
+    "title": "Bồi Linh Giáo Viên Hướng Dẫn Thiếu Nhi Toàn Tp.HCM (Lần 2)",
+    "location": "Nhà thờ Tin Lành Sài Gòn",
+    "start": "2027-10-30",
+    "end": "2027-10-30"
+  },
+  {
+    "id": "event-42",
+    "title": "Bồi Linh – Thờ Phượng Cuối Năm (Thanh Niên)",
+    "location": "Nhà thờ Tin Lành Thông Tây Hội",
+    "start": "2027-11-27",
+    "end": "2027-11-27",
+    "startTime": "18:00",
+    "endTime": "21:00"
+  },
+  {
+    "id": "event-43",
+    "title": "Thánh Nhạc Giáng Sinh 2027",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-12-04",
+    "end": "2027-12-04"
+  },
+  {
+    "id": "event-44",
+    "title": "Thờ Phượng Chúa, Bồi Linh & Hiệp Nguyện Giáo Phẩm và Chấp Sự Toàn TP.HCM năm 2027 (Quý IV)",
+    "location": "Nhà thờ Tin Lành Nguyễn Tri Phương",
+    "start": "2027-12-10",
+    "end": "2027-12-10",
+    "startTime": "08:00"
+  }
+]
