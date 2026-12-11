@@ -5,7 +5,7 @@ import {
   useQueryClient,
   useInfiniteQuery,
 } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { ChurchDetailPopup } from "./ChurchesPage";
 import {
   Search,
   Phone,
@@ -66,7 +66,7 @@ export function PastorPage() {
   const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const [popupChurchId, setPopupChurchId] = useState<number | null>(null);
 
   const [editingPerson, setEditingPerson] = useState<PastorItem | null>(null);
   const [editingChurch, setEditingChurch] = useState<any>(null);
@@ -186,7 +186,7 @@ export function PastorPage() {
 
   const handleChurchClick = (churchId: number | null) => {
     if (!churchId) return;
-    navigate({ to: `/churches/${churchId}` });
+    setPopupChurchId(churchId);
   };
 
   const handlePastorClick = async (pastorName: string) => {
@@ -491,7 +491,12 @@ export function PastorPage() {
         {/* Pastor Detail Sheet */}
         <ResponsiveSheet
           open={Boolean(selectedPerson)}
-          onOpenChange={(open) => !open && setSelectedPerson(null)}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelectedPerson(null);
+              setPopupChurchId(null);
+            }
+          }}
           title={
             selectedPerson
               ? displayPastorName(selectedPerson.title, selectedPerson.name)
@@ -694,7 +699,10 @@ export function PastorPage() {
               })()}
             </div>
           )}
+          {popupChurchId && selectedPerson && <ChurchDetailPopup nested churchId={popupChurchId} onClose={() => setPopupChurchId(null)} />}
         </ResponsiveSheet>
+
+        {popupChurchId && !selectedPerson && <ChurchDetailPopup churchId={popupChurchId} onClose={() => setPopupChurchId(null)} />}
 
         {/* Organization Detail Sheet */}
         <ResponsiveSheet

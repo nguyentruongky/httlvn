@@ -11,6 +11,7 @@ interface ResponsiveSheetProps {
   description?: string;
   children: React.ReactNode;
   maxHeight?: string;
+  nested?: boolean;
 }
 
 export function ResponsiveSheet({
@@ -20,6 +21,7 @@ export function ResponsiveSheet({
   description,
   children,
   maxHeight,
+  nested = false,
 }: ResponsiveSheetProps) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
 
@@ -60,8 +62,9 @@ export function ResponsiveSheet({
     );
   }
 
+  const DrawerRoot = nested ? Drawer.NestedRoot : Drawer.Root;
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+    <DrawerRoot open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs transition-opacity duration-300" />
         <Drawer.Content className={`${drawerContentClass} ${drawerMaxHeight}`}>
@@ -79,6 +82,6 @@ export function ResponsiveSheet({
           </div>
         </Drawer.Content>
       </Drawer.Portal>
-    </Drawer.Root>
+    </DrawerRoot>
   );
 }
