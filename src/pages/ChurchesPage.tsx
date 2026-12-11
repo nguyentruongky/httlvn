@@ -99,6 +99,8 @@ export function ChurchesPage() {
   const [newPastorRole, setNewPastorRole] = useState<
     "Quản nhiệm" | "Kiêm nhiệm" | "Đặc trách" | "Phụ tá"
   >("Quản nhiệm");
+  const [editingPastor, setEditingPastor] = useState<any>(null);
+  const [roleSelectionFor, setRoleSelectionFor] = useState<number | null>(null);
 
   // Edit form state
   const [editName, setEditName] = useState("");
@@ -110,6 +112,18 @@ export function ChurchesPage() {
   const [editNote, setEditNote] = useState("");
   const [editMemberCount, setEditMemberCount] = useState("");
   const [editRegularAttendance, setEditRegularAttendance] = useState("");
+  const [editLegalType, setEditLegalType] = useState<"Chính thức" | "Nội bộ">(
+    "Chính thức",
+  );
+  const [editAutonomy, setEditAutonomy] = useState<"Tự lập" | "Tự dưỡng">(
+    "Tự dưỡng",
+  );
+  const [editForm, setEditForm] = useState<
+    "Chi hội" | "Điểm nhóm" | "Hội nhánh"
+  >("Chi hội");
+  const [editRegionCode, setEditRegionCode] = useState<
+    "I" | "II" | "III" | "IV" | "V" | "VI"
+  >("I");
 
   // Create form state
   const [name, setName] = useState("");
@@ -257,17 +271,33 @@ export function ChurchesPage() {
   }, []);
 
   useEffect(() => {
+    if (selectedChurch) {
+      setEditFoundedYear(selectedChurch.foundedYear?.toString() ?? "");
+      setEditMemberCount(selectedChurch.memberCount?.toString() ?? "");
+      setEditRegularAttendance(
+        selectedChurch.regularAttendanceCount?.toString() ?? "",
+      );
+    }
     if (selectedChurch && isEditing) {
       setEditName(selectedChurch.name);
       setEditShortName(selectedChurch.shortName);
       setEditOldAddress(selectedChurch.oldAddress ?? "");
       setEditNewAddress(selectedChurch.newAddress ?? "");
       setEditNewWard(selectedChurch.newWard ?? "");
-      setEditFoundedYear(selectedChurch.foundedYear?.toString() ?? "");
       setEditNote(selectedChurch.note ?? "");
-      setEditMemberCount(selectedChurch.memberCount.toString());
-      setEditRegularAttendance(
-        selectedChurch.regularAttendanceCount.toString(),
+      setEditLegalType(
+        (selectedChurch.legalType as "Chính thức" | "Nội bộ") ?? "Chính thức",
+      );
+      setEditAutonomy(
+        (selectedChurch.autonomy as "Tự lập" | "Tự dưỡng") ?? "Tự dưỡng",
+      );
+      setEditForm(
+        (selectedChurch.form as "Chi hội" | "Điểm nhóm" | "Hội nhánh") ??
+          "Chi hội",
+      );
+      setEditRegionCode(
+        (selectedChurch.regionCode as "I" | "II" | "III" | "IV" | "V" | "VI") ??
+          "I",
       );
     }
   }, [selectedChurch, isEditing]);
@@ -516,6 +546,10 @@ export function ChurchesPage() {
       data: {
         name: editName.trim() || undefined,
         shortName: editShortName.trim() || undefined,
+        form: editForm,
+        legalType: editLegalType,
+        autonomy: editForm === "Chi hội" ? editAutonomy : null,
+        regionCode: editRegionCode,
         oldAddress: editOldAddress.trim() || null,
         newAddress: editNewAddress.trim() || undefined,
         newWard: editNewWard.trim() || undefined,
@@ -525,7 +559,7 @@ export function ChurchesPage() {
         regularAttendanceCount: editRegularAttendance
           ? Number(editRegularAttendance)
           : undefined,
-      },
+      } as any,
     });
   };
 
@@ -593,14 +627,14 @@ export function ChurchesPage() {
 
       {/* Region & Form Filter Pills */}
       <div className="space-y-2">
-        <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] &::-webkit-scrollbar:[hidden]">
+        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none &::-webkit-scrollbar:[hidden]">
           {["ALL", "I", "II", "III", "IV", "V", "VI"].map((kv) => (
             <button
               key={kv}
               type="button"
               onClick={() => setRegionFilter(kv)}
               className={cn(
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer min-h-[36px]",
+                "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer min-h-9",
                 regionFilter === kv
                   ? "bg-slate-900 text-white"
                   : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100",
@@ -611,14 +645,14 @@ export function ChurchesPage() {
           ))}
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] &::-webkit-scrollbar:[hidden]">
+        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none &::-webkit-scrollbar:[hidden]">
           {["ALL", "Chi hội", "Điểm nhóm", "Hội nhánh"].map((f) => (
             <button
               key={f}
               type="button"
               onClick={() => setFormFilter(f)}
               className={cn(
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer min-h-[36px]",
+                "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer min-h-9",
                 formFilter === f
                   ? "bg-slate-900 text-white"
                   : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50",
@@ -675,14 +709,15 @@ export function ChurchesPage() {
                     <Badge variant="default" className="px-2 font-mono">
                       KV {ch.regionCode}
                     </Badge>
-                    <Badge variant={formBadgeVariant(ch.form)}>
-                      {ch.form}
-                    </Badge>
+                    <Badge variant={formBadgeVariant(ch.form)}>{ch.form}</Badge>
                     <Badge variant={legalTypeBadgeVariant(ch.legalType)}>
                       {ch.legalType}
                     </Badge>
                     {ch.autonomy && (
-                      <Badge variant="default" className="bg-slate-900 text-white border-transparent">
+                      <Badge
+                        variant="default"
+                        className="bg-slate-900 text-white border-transparent"
+                      >
                         {ch.autonomy}
                       </Badge>
                     )}
@@ -769,7 +804,7 @@ export function ChurchesPage() {
               Đang tải thêm…
             </div>
           )}
-          <div ref={loadMoreRef} className="h-[1px]" />
+          <div ref={loadMoreRef} className="h-px" />
         </div>
       )}
 
@@ -785,250 +820,431 @@ export function ChurchesPage() {
               )
             : ""
         }
+        maxHeight="95vh"
       >
         {selectedChurch && (
-          <>
-            <div className="space-y-4 text-xs">
-              {isAuthenticated() && (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-semibold uppercase text-slate-400 tracking-wider">
-                    Chi tiết Hội Thánh
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setIsEditing(true);
-                    }}
-                  >
-                    {isEditing ? "Đang chỉnh sửa..." : "Sửa thông tin"}
-                  </Button>
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-3">
-                {selectedChurch.legalType !== "Cơ quan" && (
-                  <div className="rounded-xl bg-slate-50 p-3">
-                    <p className="text-xs text-slate-400 leading-tight">
-                      Pháp lý & Tự trị
-                    </p>
-                    <p className="mt-1 font-bold text-base text-slate-900 leading-tight">
+          <div className={cn("space-y-4", isEditing && "pb-24")}>
+            {!isEditing ? (
+              /* ============ VIEW MODE ============ */
+              <>
+                <div className="flex flex-wrap gap-2">
+                  {selectedChurch.legalType !== "Cơ quan" && (
+                    <Badge variant="default" className="px-3 py-1.5">
                       {selectedChurch.legalType}
-                      {selectedChurch.autonomy
-                        ? ` · ${selectedChurch.autonomy}`
-                        : ""}
-                    </p>
-                  </div>
-                )}
-                {(selectedChurch.form === "Chi hội" ||
-                  selectedChurch.form === "Hội nhánh" ||
-                  selectedChurch.form === "Điểm nhóm") && (
-                  <div className="rounded-xl bg-slate-50 p-3">
-                    <p className="text-xs text-slate-400 leading-tight">
-                      Năm thành lập
-                    </p>
-                    <p className="mt-1 font-bold text-base text-slate-900 flex items-center gap-1.5 leading-tight">
-                      <Calendar className="h-4 w-4 text-slate-400" />
-                      {selectedChurch.foundedYear ?? "Chưa cập nhật"}
-                    </p>
-                  </div>
-                )}
-                {(selectedChurch.form === "Chi hội" ||
-                  selectedChurch.form === "Hội nhánh" ||
-                  selectedChurch.form === "Điểm nhóm") && (
-                  <div className="rounded-xl bg-slate-50 p-3">
-                    <p className="text-xs text-slate-400 leading-tight">Khu vực</p>
-                    <p className="mt-1 font-bold text-base text-slate-900 flex items-center gap-1.5 leading-tight">
-                      <MapPin className="h-4 w-4 text-slate-400" />
+                    </Badge>
+                  )}
+                  {(selectedChurch.form === "Chi hội" ||
+                    selectedChurch.form === "Hội nhánh" ||
+                    selectedChurch.form === "Điểm nhóm") &&
+                    selectedChurch.autonomy && (
+                      <Badge variant="default" className="px-3 py-1.5">
+                        {selectedChurch.autonomy}
+                      </Badge>
+                    )}
+                  {(selectedChurch.form === "Chi hội" ||
+                    selectedChurch.form === "Hội nhánh" ||
+                    selectedChurch.form === "Điểm nhóm") && (
+                    <Badge variant="default" className="px-3 py-1.5">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 mr-1.5" />
                       {selectedChurch.regionName ?? "Khu vực I"}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {(selectedChurch.form === "Chi hội" ||
-                selectedChurch.form === "Hội nhánh" ||
-                selectedChurch.form === "Điểm nhóm") && (
-                <div className="rounded-xl border border-slate-200/80 p-3 space-y-2">
-                  <div>
-                    <p className="text-xs font-semibold text-indigo-600 uppercase tracking-wider leading-none">
-                      Địa chỉ sau sáp nhập 2026
-                    </p>
-                    <p className="mt-1 text-xs font-medium text-slate-900 leading-tight">
-                      {selectedChurch.newAddress ? (
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.newAddress)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="cursor-pointer"
-                        >
-                          {selectedChurch.newAddress}
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </p>
-                  </div>
-
-                  {selectedChurch.oldAddress && (
-                    <div className="pt-2 border-t border-slate-100">
-                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider leading-none">
-                        Địa chỉ cũ
-                      </p>
-                      <p className="mt-1 text-sm text-slate-700 leading-tight">
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.oldAddress)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="cursor-pointer"
-                        >
-                          {selectedChurch.oldAddress}
-                        </a>
-                      </p>
-                    </div>
+                    </Badge>
                   )}
                 </div>
-              )}
 
-              {(selectedChurch.form === "Chi hội" ||
-                selectedChurch.form === "Hội nhánh" ||
-                selectedChurch.form === "Điểm nhóm") && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-slate-200/80 p-3">
-                    <p className="text-xs font-semibold uppercase text-slate-400 tracking-wider leading-none">
-                      Số tín hữu
-                    </p>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <input
-                        type="number"
-                        value={selectedChurch.memberCount}
-                        onChange={(e) => {
-                          const v = Math.max(0, Number(e.target.value) || 0);
-                          setSelectedChurch({
-                            ...selectedChurch,
-                            memberCount: v,
-                          });
-                          updateMembersMutation.mutate({
-                            id: selectedChurch.id,
-                            memberCount: v,
-                            regularAttendanceCount:
-                              selectedChurch.regularAttendanceCount,
-                          });
-                        }}
-                        className="w-full text-base font-bold text-slate-900 border-none bg-transparent text-right appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      />
+                {(selectedChurch.form === "Chi hội" ||
+                  selectedChurch.form === "Hội nhánh" ||
+                  selectedChurch.form === "Điểm nhóm") && (
+                  <div className="space-y-3">
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-[11px] font-semibold uppercase text-indigo-600 tracking-wider leading-none mb-2">
+                        Địa chỉ sau sáp nhập 2026
+                      </p>
+                      <p className="text-sm font-medium text-slate-900 leading-tight">
+                        {selectedChurch.newAddress ? (
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.newAddress)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="cursor-pointer"
+                          >
+                            {selectedChurch.newAddress}
+                          </a>
+                        ) : (
+                          "—"
+                        )}
+                      </p>
+                    </div>
+
+                    {selectedChurch.oldAddress && (
+                      <div className="rounded-xl bg-slate-50 p-4">
+                        <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-2">
+                          Địa chỉ cũ
+                        </p>
+                        <p className="mt-1 text-sm text-slate-700 leading-tight">
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.oldAddress)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="cursor-pointer"
+                          >
+                            {selectedChurch.oldAddress}
+                          </a>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {(selectedChurch.form === "Chi hội" ||
+                  selectedChurch.form === "Hội nhánh" ||
+                  selectedChurch.form === "Điểm nhóm") && (
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-2">
+                        Năm thành lập
+                      </p>
+                      <p className="text-base font-bold text-slate-900 flex items-center gap-1.5 leading-tight">
+                        <Calendar className="h-4 w-4 text-slate-400" />
+                        <input
+                          type="number"
+                          value={editFoundedYear ?? ""}
+                          placeholder="-"
+                          onChange={(e) => setEditFoundedYear(e.target.value)}
+                          onBlur={() => {
+                            updateChurchDetailsMutation.mutate({
+                              id: selectedChurch!.id,
+                              data: {
+                                foundedYear: editFoundedYear
+                                  ? Number(editFoundedYear)
+                                  : null,
+                              } as any,
+                            });
+                          }}
+                          className="w-full text-base font-bold text-slate-900 border-none bg-transparent appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus-visible:outline-none focus-visible:ring-0 focus-visible:border-none cursor-text"
+                        />
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-2">
+                        SỐ TÍN HỮU
+                      </p>
+                      <p className="text-base font-bold text-slate-900 flex items-center gap-1.5 leading-tight">
+                        <Users className="h-4 w-4 text-slate-400" />
+                        <input
+                          type="number"
+                          value={editMemberCount ?? ""}
+                          placeholder="-"
+                          onChange={(e) => setEditMemberCount(e.target.value)}
+                          onBlur={() => {
+                            updateChurchDetailsMutation.mutate({
+                              id: selectedChurch!.id,
+                              data: {
+                                memberCount: editMemberCount
+                                  ? Number(editMemberCount)
+                                  : null,
+                              } as any,
+                            });
+                          }}
+                          className="w-full text-base font-bold text-slate-900 border-none bg-transparent appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus-visible:outline-none focus-visible:ring-0 focus-visible:border-none cursor-text"
+                        />
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-2">
+                        TRUNG TÍN
+                      </p>
+                      <p className="text-base font-bold text-slate-900 flex items-center gap-1.5 leading-tight">
+                        <Calendar className="h-4 w-4 text-slate-400" />
+                        <input
+                          type="number"
+                          value={editRegularAttendance ?? ""}
+                          placeholder="-"
+                          onChange={(e) =>
+                            setEditRegularAttendance(e.target.value)
+                          }
+                          onBlur={() => {
+                            updateChurchDetailsMutation.mutate({
+                              id: selectedChurch!.id,
+                              data: {
+                                regularAttendanceCount: editRegularAttendance
+                                  ? Number(editRegularAttendance)
+                                  : null,
+                              } as any,
+                            });
+                          }}
+                          className="w-full text-base font-bold text-slate-900 border-none bg-transparent appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus-visible:outline-none focus-visible:ring-0 focus-visible:border-none cursor-text"
+                        />
+                      </p>
                     </div>
                   </div>
-                  <div className="rounded-xl border border-slate-200/80 p-3">
-                    <p className="text-xs font-semibold uppercase text-slate-400 tracking-wider leading-none">
-                      Tín hữu trung tín
-                    </p>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <input
-                        type="number"
-                        value={selectedChurch.regularAttendanceCount}
-                        onChange={(e) => {
-                          const v = Math.max(0, Number(e.target.value) || 0);
-                          setSelectedChurch({
-                            ...selectedChurch,
-                            regularAttendanceCount: v,
-                          });
-                          updateMembersMutation.mutate({
-                            id: selectedChurch.id,
-                            memberCount: selectedChurch.memberCount,
-                            regularAttendanceCount: v,
-                          });
-                        }}
-                        className="w-full text-base font-bold text-slate-900 border-none bg-transparent text-right"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
+                )}
 
-              {churchPastors.length > 0 && (
-                <div className="rounded-xl border border-slate-200/80 p-3 space-y-2">
-                  <p className="text-xs font-semibold uppercase text-slate-400 tracking-wider leading-none">
-                    Giáo phẩm
-                  </p>
-                  <div className="space-y-1.5">
-                    {(() => {
-                      // Sort: Quản nhiệm first, then by last name
-                      const sorted = [...churchPastors].sort((a, b) => {
-                        const aIsQuanNhiem = a.role === "Quản nhiệm";
-                        const bIsQuanNhiem = b.role === "Quản nhiệm";
-                        if (aIsQuanNhiem !== bIsQuanNhiem)
-                          return aIsQuanNhiem ? -1 : 1;
-                        // Sort by last word of name
-                        const aLast = a.name.trim().split(/\s+/).pop() ?? "";
-                        const bLast = b.name.trim().split(/\s+/).pop() ?? "";
-                        return aLast.localeCompare(bLast, "vi", {
-                          sensitivity: "base",
-                        });
-                      });
-                      return sorted.map((p) => (
-                        <div
-                          key={p.id || p.name}
-                          className="flex items-center justify-between gap-3 rounded-lg bg-white py-2 transition-colors cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2">
-                            <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                            <div>
-                              {p.title ? (
-                                <div className="text-xs text-slate-500 leading-tight">
-                                  {p.title}
-                                </div>
-                              ) : null}
-                              <div className="text-xs font-medium text-slate-900 leading-tight">
-                                {p.name}
+                {churchPastors.length > 0 ? (
+                  <div className="rounded-xl bg-slate-50 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-0">
+                        Giáo phẩm
+                      </p>
+                      <a
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (editingPastor) setEditingPastor(null);
+                          else setEditingPastor(churchPastors[0]);
+                        }}
+                        className="text-xs font-medium text-indigo-600 hover:underline cursor-pointer leading-none"
+                      >
+                        {editingPastor ? "Đóng" : "Cập nhật"}
+                      </a>
+                    </div>
+                    <div className="space-y-2">
+                      {[...churchPastors]
+                        .sort((a, b) => {
+                          const aIsQuanNhiem = a.role === "Quản nhiệm";
+                          const bIsQuanNhiem = b.role === "Quản nhiệm";
+                          if (aIsQuanNhiem !== bIsQuanNhiem)
+                            return aIsQuanNhiem ? -1 : 1;
+                          const aLast = a.name.trim().split(/\s+/).pop() ?? "";
+                          const bLast = b.name.trim().split(/\s+/).pop() ?? "";
+                          return aLast.localeCompare(bLast, "vi", {
+                            sensitivity: "base",
+                          });
+                        })
+                        .map((p) => (
+                          <div
+                            key={p.id || p.name}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3"
+                          >
+                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                              <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-slate-900 truncate leading-tight">
+                                  {p.title ? `${p.title} ` : ""}
+                                  {p.name}
+                                </p>
+                                <span
+                                  className={cn(
+                                    "inline-block rounded-full px-2 py-0.5 text-[13px] font-bold leading-none",
+                                    p.role === "Quản nhiệm"
+                                      ? "bg-indigo-50 text-indigo-700 border border-indigo-100"
+                                      : "bg-slate-100 text-slate-600 border border-slate-200",
+                                  )}
+                                >
+                                  {p.role}
+                                </span>
                               </div>
                             </div>
+                            {editingPastor && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() =>
+                                  removePastorMutation.mutate({
+                                    churchId: selectedChurch!.id,
+                                    assignmentId: p.id,
+                                  })
+                                }
+                                disabled={removePastorMutation.isPending}
+                                className="p-1 text-red-600 hover:text-red-700 hover:bg-red-50"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
                           </div>
-                          <div className="text-right">
-                            <span className="shrink-0 rounded bg-white border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600 leading-tight">
-                              {p.role}
-                            </span>
+                        ))}
+                      {editingPastor && (
+                        <div className="mt-3 space-y-2 pt-3">
+                          <div className="relative">
+                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                            <Input
+                              type="search"
+                              value={pastorSearch}
+                              onChange={(e) => setPastorSearch(e.target.value)}
+                              placeholder="Tìm giáo phẩm mới..."
+                              className="pl-9 focus-visible:outline-none focus-visible:ring-0 focus-visible:border-none"
+                            />
+                          </div>
+                          <div className="h-48 overflow-y-auto space-y-1 scrollbar-none &::-webkit-scrollbar:[hidden]">
+                            {pastorSearch.length > 0 ? (
+                              availablePastors.length > 0 ? (
+                                availablePastors
+                                  .filter(
+                                    (ap) =>
+                                      !churchPastors.some(
+                                        (cp) =>
+                                          cp.id === ap.id ||
+                                          cp.name === ap.name,
+                                      ),
+                                  )
+                                  .map((ap) => {
+                                    const isRoleSelecting =
+                                      roleSelectionFor === ap.id;
+                                    return (
+                                      <div
+                                        key={ap.id || ap.name}
+                                        className="w-full text-left rounded-xl border border-slate-200 p-2 hover:bg-slate-50 transition-colors"
+                                      >
+                                        <div className="flex items-center justify-between gap-2 mb-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setRoleSelectionFor(
+                                                isRoleSelecting
+                                                  ? null
+                                                  : (ap.id ?? null),
+                                              );
+                                            }}
+                                            className="w-full text-left items-center justify-between gap-2 p-2 hover:bg-slate-50 transition-colors"
+                                          >
+                                            <div>
+                                              <div className="font-medium text-xs text-slate-900 leading-tight">
+                                                {ap.title ? `${ap.title} ` : ""}
+                                                {ap.name}
+                                              </div>
+                                              <div className="text-xs text-slate-500 leading-tight">
+                                                {ap.chucVu || "—"}
+                                                {ap.assignments.length > 0 &&
+                                                  ` · ${
+                                                    ap.assignments[0].churchName
+                                                  }`}
+                                              </div>
+                                            </div>
+                                          </button>
+                                        </div>
+                                        {isRoleSelecting && (
+                                          <div className="mt-1 rounded-lg bg-white py-2">
+                                            {[
+                                              "Quản nhiệm",
+                                              "Kiêm nhiệm",
+                                              "Đặc trách",
+                                              "Phụ tá",
+                                            ].map((role) => (
+                                              <label
+                                                key={role}
+                                                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-900 cursor-pointer hover:bg-slate-50 transition-colors"
+                                              >
+                                                <input
+                                                  type="radio"
+                                                  name={`role-${ap.id}`}
+                                                  value={role}
+                                                  onChange={() => {
+                                                    addPastorMutation.mutate({
+                                                      churchId:
+                                                        selectedChurch!.id,
+                                                      pastorId: ap.id ?? 0,
+                                                      role: role as any,
+                                                    });
+                                                    setRoleSelectionFor(null);
+                                                  }}
+                                                  className="h-4 w-4 text-indigo-600 border-slate-300 focus:ring-indigo-500"
+                                                />
+                                                <span>{role}</span>
+                                              </label>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })
+                              ) : (
+                                <div className="w-full py-3 text-center">
+                                  <p className="text-xs text-slate-400 leading-tight">
+                                    Không có giáo phẩm nào để gán
+                                  </p>
+                                </div>
+                              )
+                            ) : null}
                           </div>
                         </div>
-                      ));
-                    })()}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className={isEditing ? "" : "hidden"}>
-              <div className="rounded-xl border border-slate-200/80 p-4 space-y-4 mt-4">
-                <h3 className="text-xs font-semibold text-slate-900 leading-tight">
-                  Chỉnh sửa thông tin
-                </h3>
-                <div className="space-y-3">
-                  <div className="flex gap-3 items-end">
-                    <div className="flex-1 min-w-0">
-                      <Label htmlFor="edit-name">
-                        Tên Hội Thánh/Điểm nhóm
-                      </Label>
-                      <Input
-                        id="edit-name"
-                        type="text"
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        className="w-full"
-                      />
+                      )}
                     </div>
-                    <div className="w-35 shrink-0">
-                      <Label htmlFor="edit-founded-year">
-                        Năm thành lập
-                      </Label>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border-2 border-dashed border-slate-300 bg-white/50 p-6 text-center">
+                    <p className="text-xs text-slate-400 leading-tight">
+                      Chưa có giáo phẩm phụ trách
+                    </p>
+                  </div>
+                )}
+              </>
+            ) : (
+              /* ============ EDIT MODE ============ */
+              <>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <Label htmlFor="edit-legal-type">Pháp lý & Tự trị</Label>
+                      <Select
+                        id="edit-legal-type"
+                        value={editLegalType}
+                        onChange={(e) =>
+                          setEditLegalType(
+                            e.target.value as "Chính thức" | "Nội bộ",
+                          )
+                        }
+                        className="w-full"
+                      >
+                        <option value="Chính thức">Chính thức</option>
+                        <option value="Nội bộ">Nội bộ</option>
+                      </Select>
+                      {editForm === "Chi hội" && (
+                        <div className="mt-3">
+                          <Label htmlFor="edit-autonomy">Tự trị</Label>
+                          <Select
+                            id="edit-autonomy"
+                            value={editAutonomy}
+                            onChange={(e) =>
+                              setEditAutonomy(
+                                e.target.value as "Tự lập" | "Tự dưỡng",
+                              )
+                            }
+                            className="w-full"
+                          >
+                            <option value="Tự lập">Tự lập</option>
+                            <option value="Tự dưỡng">Tự dưỡng</option>
+                          </Select>
+                        </div>
+                      )}
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <Label htmlFor="edit-founded-year">Năm thành lập</Label>
                       <Input
                         id="edit-founded-year"
                         type="number"
                         value={editFoundedYear}
                         onChange={(e) => setEditFoundedYear(e.target.value)}
-                        className="w-full appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-full"
                       />
                     </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <Label htmlFor="edit-region-code">Khu vực</Label>
+                      <Select
+                        id="edit-region-code"
+                        value={editRegionCode}
+                        onChange={(e) =>
+                          setEditRegionCode(
+                            e.target.value as
+                              | "I"
+                              | "II"
+                              | "III"
+                              | "IV"
+                              | "V"
+                              | "VI",
+                          )
+                        }
+                        className="w-full"
+                      >
+                        <option value="I">Khu vực I</option>
+                        <option value="II">Khu vực II</option>
+                        <option value="III">Khu vực III</option>
+                        <option value="IV">Khu vực IV</option>
+                        <option value="V">Khu vực V</option>
+                        <option value="VI">Khu vực VI</option>
+                      </Select>
+                    </div>
                   </div>
-                  <div className="flex gap-3 items-end">
-                    <div className="flex-1 min-w-0">
+
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
                       <Label htmlFor="edit-new-address">
                         Địa chỉ mới (2026)
                       </Label>
@@ -1040,10 +1256,8 @@ export function ChurchesPage() {
                         className="w-full"
                       />
                     </div>
-                    <div className="w-35 shrink-0">
-                      <Label htmlFor="edit-new-ward">
-                        Phường / Xã
-                      </Label>
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <Label htmlFor="edit-new-ward">Phường / Xã</Label>
                       <Input
                         id="edit-new-ward"
                         type="text"
@@ -1052,32 +1266,32 @@ export function ChurchesPage() {
                         className="w-full"
                       />
                     </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <Label htmlFor="edit-old-address">Địa chỉ cũ</Label>
+                      <Input
+                        id="edit-old-address"
+                        type="text"
+                        value={editOldAddress}
+                        onChange={(e) => setEditOldAddress(e.target.value)}
+                        placeholder="Nhập địa chỉ trước sáp nhập (nếu có)..."
+                        className="w-full text-slate-500"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <Label htmlFor="edit-old-address">Địa chỉ cũ</Label>
-                    <Input
-                      id="edit-old-address"
-                      type="text"
-                      value={editOldAddress}
-                      onChange={(e) => setEditOldAddress(e.target.value)}
-                      className="w-full"
-                    />
-                  </div>
-                  <div className="flex gap-3">
-                    <div className="flex-1">
-                      <Label htmlFor="edit-member-count">Số tín hữu</Label>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <Label htmlFor="edit-member-count">SỐ TÍN HỮU</Label>
                       <Input
                         id="edit-member-count"
                         type="number"
                         value={editMemberCount}
                         onChange={(e) => setEditMemberCount(e.target.value)}
-                        className="w-full appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-full"
                       />
                     </div>
-                    <div className="flex-1">
-                      <Label htmlFor="edit-regular-attendance">
-                        Tín hữu trung tín
-                      </Label>
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <Label htmlFor="edit-regular-attendance">TRUNG TÍN</Label>
                       <Input
                         id="edit-regular-attendance"
                         type="number"
@@ -1085,11 +1299,12 @@ export function ChurchesPage() {
                         onChange={(e) =>
                           setEditRegularAttendance(e.target.value)
                         }
-                        className="w-full appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-full"
                       />
                     </div>
                   </div>
-                  <div className="md:col-span-2">
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4">
                     <Label htmlFor="edit-note">Ghi chú</Label>
                     <Textarea
                       id="edit-note"
@@ -1101,56 +1316,56 @@ export function ChurchesPage() {
                     />
                   </div>
 
-                  {/* Pastor Manager */}
-                  <div className="md:col-span-2">
-                    <Label className="mt-6" htmlFor="edit-pastor-manager">
-                      Giáo phẩm phụ trách
-                    </Label>
-                    <div className="space-y-3 border-slate-100 pt-3">
-                      {/* Current assignments */}
-                      {churchPastors.length > 0 && (
-                        <div>
+                  {/* Clergy assignment */}
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
+                    <div>
+                      <Label htmlFor="edit-pastor-manager">
+                        Giáo phẩm phụ trách
+                      </Label>
+                      <div className="space-y-2">
+                        {churchPastors.length > 0 ? (
                           <div className="space-y-1.5">
-                            {churchPastors.map((p) => (
-                              <div
-                                key={p.id || p.name}
-                                className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2.5"
-                              >
-                                <div className="flex items-center gap-2 flex-1 min-w-0">
-                                  <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                                  <div className="min-w-0">
-                                    <p className="text-xs font-medium text-slate-900 truncate leading-tight">
-                                      {p.title ? `${p.title} ` : ""}
-                                      {p.name}
-                                    </p>
-                                    <p className="text-xs text-slate-500 leading-tight">
-                                      {p.role}
-                                    </p>
+                            {[...churchPastors]
+                              .sort((a, b) => {
+                                const aIsQuanNhiem = a.role === "Quản nhiệm";
+                                const bIsQuanNhiem = b.role === "Quản nhiệm";
+                                if (aIsQuanNhiem !== bIsQuanNhiem)
+                                  return aIsQuanNhiem ? -1 : 1;
+                                const aLast =
+                                  a.name.trim().split(/\s+/).pop() ?? "";
+                                const bLast =
+                                  b.name.trim().split(/\s+/).pop() ?? "";
+                                return aLast.localeCompare(bLast, "vi", {
+                                  sensitivity: "base",
+                                });
+                              })
+                              .map((p) => (
+                                <div
+                                  key={p.id || p.name}
+                                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3"
+                                >
+                                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                                    <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                                    <div className="min-w-0">
+                                      <p className="text-sm font-medium text-slate-900 truncate leading-tight">
+                                        {p.title ? `${p.title} ` : ""}
+                                        {p.name}
+                                      </p>
+                                      <span
+                                        className={cn(
+                                          "inline-block rounded-full px-2 py-0.5 text-[13px] font-bold leading-none",
+                                          p.role === "Quản nhiệm"
+                                            ? "bg-indigo-50 text-indigo-700 border border-indigo-100"
+                                            : "bg-slate-100 text-slate-600 border border-slate-200",
+                                        )}
+                                      >
+                                        {p.role}
+                                      </span>
+                                    </div>
                                   </div>
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  {p.role !== "Quản nhiệm" && (
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() =>
-                                        updatePastorAssignmentMutation.mutate({
-                                          churchId: selectedChurch!.id,
-                                          assignmentId: p.id,
-                                          role: "Quản nhiệm",
-                                          isPrimary: true,
-                                        })
-                                      }
-                                      disabled={
-                                        updatePastorAssignmentMutation.isPending
-                                      }
-                                    >
-                                      Làm QN
-                                    </Button>
-                                  )}
                                   <Button
                                     variant="ghost"
-                                    size="sm"
+                                    size="icon"
                                     onClick={() =>
                                       removePastorMutation.mutate({
                                         churchId: selectedChurch!.id,
@@ -1158,23 +1373,24 @@ export function ChurchesPage() {
                                       })
                                     }
                                     disabled={removePastorMutation.isPending}
-                                    className="text-red-600 hover:text-red-700 p-1"
+                                    className="p-1 text-red-600 hover:text-red-700 hover:bg-red-50"
                                   >
                                     <X className="h-3.5 w-3.5" />
                                   </Button>
                                 </div>
-                              </div>
-                            ))}
+                              ))}
                           </div>
-                        </div>
-                      )}
-
-                      {/* Add new pastor */}
-                      <div className=" border-slate-100 pt-3">
-                        <p className="text-xs font-semibold uppercase text-slate-400 mb-2 leading-none">
-                          Thêm mới
-                        </p>
-                        <div className="space-y-2">
+                        ) : (
+                          <div className="rounded-xl border-2 border-dashed border-slate-300 bg-white/50 p-4 text-center">
+                            <p className="text-xs text-slate-400 leading-tight">
+                              Chưa có giáo phẩm phụ trách
+                            </p>
+                          </div>
+                        )}
+                        <div className="space-y-2 pt-2 border-t border-slate-200/50">
+                          <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-1">
+                            Gợi ý / Danh sách giáo phẩm
+                          </p>
                           <div className="relative">
                             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                             <Input
@@ -1185,8 +1401,8 @@ export function ChurchesPage() {
                               className="pl-9"
                             />
                           </div>
-                          {availablePastors.length > 0 && (
-                            <div className="max-h-48 overflow-y-auto space-y-1 mt-4 scrollbar-none &::-webkit-scrollbar:[hidden]">
+                          {availablePastors.length > 0 ? (
+                            <div className="h-48 overflow-y-auto space-y-1 scrollbar-none &::-webkit-scrollbar:[hidden]">
                               {availablePastors
                                 .filter(
                                   (ap) =>
@@ -1199,69 +1415,75 @@ export function ChurchesPage() {
                                   <button
                                     key={ap.id || ap.name}
                                     type="button"
-                                    onClick={() => {
-                                      setSelectedPastorId(ap.id ?? null);
-                                    }}
-                                    className={cn(
-                                      "w-full text-left rounded-lg border border-slate-200 p-2.5 transition-colors",
-                                      selectedPastorId === ap.id
-                                        ? "border-indigo-500 bg-indigo-50"
-                                        : "hover:bg-slate-50",
-                                    )}
+                                    onClick={() =>
+                                      addPastorMutation.mutate({
+                                        churchId: selectedChurch!.id,
+                                        pastorId: ap.id as number,
+                                        role: newPastorRole,
+                                      })
+                                    }
+                                    className="w-full text-left rounded-xl border border-slate-200 p-3 hover:bg-slate-50 transition-colors"
                                   >
-                                    <div className="font-medium text-xs text-slate-900 leading-tight">
-                                      {ap.title ? `${ap.title} ` : ""}
-                                      {ap.name}
-                                    </div>
-                                    <div className="text-xs text-slate-500 leading-tight">
-                                      {ap.chucVu || "—"}
-                                      {ap.assignments.length > 0 &&
-                                        ` · ${ap.assignments[0].churchName}`}
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div>
+                                        <div className="font-medium text-xs text-slate-900 leading-tight">
+                                          {ap.title ? `${ap.title} ` : ""}
+                                          {ap.name}
+                                        </div>
+                                        <div className="text-xs text-slate-500 leading-tight">
+                                          {ap.chucVu || "—"}
+                                          {ap.assignments.length > 0 &&
+                                            ` · ${
+                                              ap.assignments[0].churchName
+                                            }`}
+                                        </div>
+                                      </div>
+                                      <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="p-1 text-xs"
+                                      >
+                                        + Thêm
+                                      </Button>
                                     </div>
                                   </button>
                                 ))}
                             </div>
-                          )}
-                          {selectedPastorId && (
-                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                              <Select
-                                value={newPastorRole}
-                                onChange={(e) =>
-                                  setNewPastorRole(
-                                    e.target.value as
-                                      | "Quản nhiệm"
-                                      | "Kiêm nhiệm"
-                                      | "Đặc trách"
-                                      | "Phụ tá",
-                                  )
-                                }
-                                className="w-44 shrink-0"
-                              >
-                                <option value="Quản nhiệm">Quản nhiệm</option>
-                                <option value="Kiêm nhiệm">Kiêm nhiệm</option>
-                                <option value="Đặc trách">Đặc trách</option>
-                                <option value="Phụ tá">Phụ tá</option>
-                              </Select>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  // handled by parent create flow in original
-                                }}
-                              >
-                                Thêm
-                              </Button>
-                            </div>
+                          ) : (
+                            <p className="text-xs text-slate-400 leading-tight">
+                              Không có giáo phẩm nào để gán
+                            </p>
                           )}
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
+              </>
+            )}
+            {isEditing && (
+              <div className="sticky bottom-0 z-10 flex items-center justify-end gap-2 pt-4 pb-safe bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-sm">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditing(false)}
+                >
+                  Hủy
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleSaveChurch}
+                  disabled={updateChurchDetailsMutation.isPending}
+                >
+                  {updateChurchDetailsMutation.isPending
+                    ? "Đang lưu..."
+                    : "Lưu thay đổi"}
+                </Button>
               </div>
-            </div>
-            </>
-          )}
+            )}
+          </div>
+        )}
       </ResponsiveSheet>
     </div>
   );

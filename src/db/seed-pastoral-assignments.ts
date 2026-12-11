@@ -37,7 +37,7 @@ async function seedPastoralAssignments() {
       await db.insert(schema.pastoralAssignments).values({
         churchId,
         pastorId: pastor.id,
-        role: pastor.chucVu || 'Quản nhiệm',
+        role: (pastor.chucVu || 'Quản nhiệm') === 'PTQN' ? 'Phụ tá' : pastor.chucVu || 'Quản nhiệm',
         isPrimary: true,
         assignmentType: 'church',
         workName: pastor.tenNhiemSo,

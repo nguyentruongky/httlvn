@@ -3,6 +3,13 @@ import postgres from 'postgres';
 import * as schema from './schema';
 import { eq, inArray } from 'drizzle-orm';
 
+function normalizeRole(role: string | null): string {
+  if (!role) return 'Quản nhiệm';
+  const r = role.trim();
+  if (r === 'PTQN') return 'Phụ tá';
+  return r;
+}
+
 async function createPastoralAssignments() {
   const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
   if (!connectionString) {
@@ -192,7 +199,7 @@ async function createPastoralAssignments() {
         await db.insert(schema.pastoralAssignments).values({
           churchId: church.id,
           pastorId: pastor.id,
-          role: pastor.chucVu || 'Quản nhiệm',
+          role: normalizeRole(pastor.chucVu),
           isPrimary: true,
           assignmentType: 'church',
         });
@@ -287,7 +294,7 @@ async function createPastoralAssignments() {
           await db.insert(schema.pastoralAssignments).values({
             churchId: representativeChurch.id,
             pastorId: pastor.id,
-            role: pastor.chucVu || 'Quản nhiệm',
+            role: normalizeRole(pastor.chucVu),
             isPrimary: true,
             assignmentType: 'church',
           });
