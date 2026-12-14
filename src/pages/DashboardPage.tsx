@@ -30,6 +30,7 @@ export function DashboardPage() {
   const summary = data?.summary;
   const regions = data?.regionBreakdown ?? [];
   const levels = data?.governanceLevels ?? [];
+  const leadershipMembers = data?.leadershipMembers ?? [];
 
   return (
     <div className="space-y-6">
@@ -123,6 +124,36 @@ export function DashboardPage() {
         </Card>
       </div>
 
+      {leadershipMembers.length > 0 && (
+        <Card className="p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <UserCog className="h-4 w-4 text-indigo-600" />
+            <h2 className="text-sm font-semibold text-slate-900 leading-tight">
+              Ban Đại diện Tin Lành TP.HCM
+            </h2>
+          </div>
+          <div className="space-y-2">
+            {leadershipMembers.map((member: any) => (
+              <p
+                key={member.id ?? `${member.role}-${member.name}`}
+                className="text-sm leading-snug text-slate-700"
+              >
+                <strong className="font-bold text-slate-900">
+                  {member.role}:
+                </strong>{" "}
+                {member.name}
+                {member.responsibilities && (
+                  <span className="text-slate-500">
+                    {" — "}
+                    {member.responsibilities}
+                  </span>
+                )}
+              </p>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {/* 6 Administrative Zones (Khu vực I - VI) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -141,49 +172,53 @@ export function DashboardPage() {
           {regions.map((reg) => (
             <Card
               key={reg.code}
-              className="p-4 space-y-3 hover:border-indigo-300/60 transition-colors"
+              className="flex h-full flex-col p-4 hover:border-indigo-300/60 transition-colors"
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="min-h-22">
+                <h3 className="text-sm font-bold text-slate-900 leading-tight">
+                  {reg.name}
+                </h3>
+                <p className="mt-1.5 h-10 overflow-hidden text-sm text-slate-500 leading-5">
+                  {reg.areaDescription}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 border-y border-slate-100 py-3 text-center">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-xs font-bold text-slate-900 leading-none">
-                      {reg.name}
-                    </h3>
-                  </div>
-                  <p className="text-base text-slate-500 mt-1.5 line-clamp-2 flex items-start gap-1 leading-snug">
-                    <span>{reg.areaDescription}</span>
+                  <p className="text-base font-bold text-slate-900 leading-none">
+                    {reg.chiHoiCount}
+                  </p>
+                  <p className="mt-1.5 text-xs text-slate-500 leading-none">
+                    Chi hội
+                  </p>
+                </div>
+                <div className="border-l border-slate-100">
+                  <p className="text-base font-bold text-slate-900 leading-none">
+                    {reg.diemNhomCount + reg.hoiNhanhCount}
+                  </p>
+                  <p className="mt-1.5 text-xs text-slate-500 leading-none">
+                    ĐN & HN
+                  </p>
+                </div>
+                <div className="border-l border-slate-100">
+                  <p className="text-base font-bold text-indigo-600 leading-none">
+                    {reg.memberCount.toLocaleString("vi-VN")}
+                  </p>
+                  <p className="mt-1.5 text-xs text-slate-500 leading-none">
+                    Tín hữu
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center">
-                <CardStat>
-                  <p className="text-xs font-bold text-slate-900 leading-none">
-                    {reg.chiHoiCount}
-                  </p>
-                  <p className="text-xs text-slate-500 leading-none">Chi hội</p>
-                </CardStat>
-                <CardStat>
-                  <p className="text-xs font-bold text-slate-900 leading-none">
-                    {reg.diemNhomCount + reg.hoiNhanhCount}
-                  </p>
-                  <p className="text-xs text-slate-500 leading-none">ĐN & HN</p>
-                </CardStat>
-                <CardStat>
-                  <p className="text-xs font-bold text-indigo-600 leading-none">
-                    {reg.memberCount.toLocaleString("vi-VN")}
-                  </p>
-                  <p className="text-xs text-slate-500 leading-none">Tín hữu</p>
-                </CardStat>
-              </div>
-
               {reg.coordinatorName && (
-                <p className="text-base text-slate-500 leading-snug">
-                  Điều phối:{" "}
-                  <strong className="text-slate-800">
-                    {reg.coordinatorName}
-                  </strong>
-                </p>
+                <div className="mt-auto flex items-start gap-2 pt-3">
+                  <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <p className="min-w-0 text-xs leading-snug text-slate-500">
+                    <strong className="font-semibold text-slate-800">
+                      {reg.coordinatorName}
+                    </strong>
+                  </p>
+                </div>
               )}
             </Card>
           ))}

@@ -20,7 +20,7 @@ const navItems = [
   // { to: "/departments", label: "Ban ngành", icon: Layers },
   { to: "/giao-pham", label: "Giáo phẩm", icon: UserCheck },
   { to: "/lessons", label: "Bài học", icon: BookOpen },
-  { to: "/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/calendar", label: "Lịch", icon: CalendarDays },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {

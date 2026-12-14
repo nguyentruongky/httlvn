@@ -5,7 +5,10 @@ import {
   useQueryClient,
   useInfiniteQuery,
 } from "@tanstack/react-query";
-import { ChurchDetailPopup } from "./ChurchesPage";
+import {
+  useDetailPopups,
+  type PastorPreview,
+} from "@/components/details/detail-popup-context";
 import {
   Search,
   Phone,
@@ -20,6 +23,8 @@ import {
   Edit,
   Save,
   X,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -30,7 +35,7 @@ import { Card } from "@/components/ui/card";
 import { displayChurchName, displayPastorName } from "@/lib/utils";
 import { getUser, isAuthenticated } from "@/lib/auth";
 
-type PastorItem = {
+export type PastorItem = {
   id: number | null;
   name: string;
   title: string | null;
@@ -42,6 +47,15 @@ type PastorItem = {
   diaChi?: string | null;
   nhuDanh?: string | null;
   status?: string | null;
+  histories?: {
+    id: number;
+    title: string;
+    workplace: string;
+    locationType?: string | null;
+    startYear: number | null;
+    endYear: number | null;
+    sortOrder: number;
+  }[];
   assignments: {
     churchId: number | null;
     organizationId: number | null;
@@ -56,17 +70,83 @@ type PastorItem = {
   }[];
 };
 
-export function PastorPage() {
+type PastorPopupProps = {
+  pastor?: PastorPreview;
+  onClose?: () => void;
+  nested?: boolean;
+  children?: React.ReactNode;
+};
+
+export function PastorDetailPopup(
+  props: PastorPopupProps & { pastor: PastorPreview; onClose: () => void },
+) {
+  return <PastorPage {...props} />;
+}
+
+export function PastorPage({
+  pastor,
+  onClose,
+  nested = false,
+  children,
+}: PastorPopupProps = {}) {
+  const { openChurch, openPastor } = useDetailPopups();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [selectedPerson, setSelectedPerson] = useState<PastorItem | null>(null);
+  const [selectedPerson, setSelectedPerson] = useState<PastorItem | null>(() =>
+    pastor
+      ? {
+          id: null,
+          title: null,
+          phone: null,
+          histories: [],
+          assignments: [],
+          ...pastor,
+        }
+      : null,
+  );
   const [selectedOrganization, setSelectedOrganization] = useState<any>(null);
   const [scrollY, setScrollY] = useState(0);
   const isMobile = useMediaQuery("(max-width: 767px)");
   const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
-  const [popupChurchId, setPopupChurchId] = useState<number | null>(null);
+  const [detailLoading, setDetailLoading] = useState(Boolean(pastor));
+  const [detailError, setDetailError] = useState(false);
+  useEffect(() => {
+    if (!pastor) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await api.api["giao-pham"][":name"].$get({
+          param: { name: encodeURIComponent(pastor.name) },
+        });
+        if (!res.ok) throw new Error("Failed to load pastor");
+        const json = await res.json();
+        if (active)
+          setSelectedPerson((previous) => ({
+            ...previous,
+            ...json.pastor,
+            id: "id" in json.pastor ? json.pastor.id : (previous?.id ?? null),
+            name: json.pastor.name ?? pastor.name,
+            histories: json.pastor.histories ?? [],
+            assignments: (json.pastor.assignments ?? []).map((a: any) => ({
+              ...a,
+              organizationId: a.organizationId ?? null,
+              source: "db",
+              isInHcm: a.isInHcm ?? false,
+            })),
+          }));
+      } catch {
+        if (active) setDetailError(true);
+      } finally {
+        if (active) setDetailLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [pastor]);
 
   const [editingPerson, setEditingPerson] = useState<PastorItem | null>(null);
   const [editingChurch, setEditingChurch] = useState<any>(null);
@@ -80,6 +160,9 @@ export function PastorPage() {
   const [editPastorNhuDanh, setEditPastorNhuDanh] = useState("");
   const [editPastorDiaChi, setEditPastorDiaChi] = useState("");
   const [editPastorStatus, setEditPastorStatus] = useState("active");
+  const [editPastorHistories, setEditPastorHistories] = useState<
+    NonNullable<PastorItem["histories"]>
+  >([]);
 
   const [editChurchMemberCount, setEditChurchMemberCount] = useState("");
   const [editChurchRegularAttendance, setEditChurchRegularAttendance] =
@@ -111,6 +194,7 @@ export function PastorPage() {
       setEditPastorNhuDanh(editingPerson.nhuDanh ?? "");
       setEditPastorDiaChi(editingPerson.diaChi ?? "");
       setEditPastorStatus(editingPerson.status ?? "active");
+      setEditPastorHistories(editingPerson.histories ?? []);
     }
   }, [editingPerson]);
 
@@ -145,6 +229,7 @@ export function PastorPage() {
 
   const { data, isPending, isFetching, fetchNextPage, hasNextPage } =
     useInfiniteQuery<PastorPage>({
+      enabled: !pastor,
       queryKey: ["pastor", debouncedSearch],
       queryFn: async ({ pageParam = 1 }) => {
         const res = await api.api["giao-pham"].$get({
@@ -186,32 +271,7 @@ export function PastorPage() {
 
   const handleChurchClick = (churchId: number | null) => {
     if (!churchId) return;
-    setPopupChurchId(churchId);
-  };
-
-  const handlePastorClick = async (pastorName: string) => {
-    try {
-      const res = await api.api["giao-pham"][":name"].$get({
-        param: { name: encodeURIComponent(pastorName) },
-      });
-      if (!res.ok) throw new Error("Failed to load pastor");
-      const json = await res.json();
-      setSelectedPerson({
-        ...json.pastor,
-        name: json.pastor.name ?? "",
-        assignments: (json.pastor.assignments ?? []).map((a: any) => ({
-          churchId: a.churchId ?? null,
-          organizationId: null,
-          churchName: a.churchName,
-          form: a.form,
-          regionCode: a.regionCode,
-          role: a.role,
-          memberCount: a.memberCount,
-          source: "db" as const,
-          isInHcm: false,
-        })),
-      });
-    } catch {}
+    openChurch(churchId);
   };
 
   const handleOrganizationClick = async (organizationId: number | null) => {
@@ -229,30 +289,9 @@ export function PastorPage() {
     } catch {}
   };
 
-  const handlePastorClickFromOrg = async (pastorName: string) => {
-    try {
-      const res = await api.api["giao-pham"][":name"].$get({
-        param: { name: encodeURIComponent(pastorName) },
-      });
-      if (!res.ok) throw new Error("Failed to load pastor");
-      const json = await res.json();
-      setSelectedPerson({
-        ...json.pastor,
-        name: json.pastor.name ?? "",
-        assignments: (json.pastor.assignments ?? []).map((a: any) => ({
-          churchId: a.churchId ?? null,
-          organizationId: null,
-          churchName: a.churchName,
-          form: a.form,
-          regionCode: a.regionCode,
-          role: a.role,
-          memberCount: a.memberCount,
-          source: "db" as const,
-          isInHcm: false,
-        })),
-      });
-      setSelectedOrganization(null);
-    } catch {}
+  const handlePastorClickFromOrg = (pastorName: string) => {
+    setSelectedOrganization(null);
+    openPastor({ name: pastorName });
   };
 
   const updatePastorMutation = useMutation({
@@ -270,6 +309,13 @@ export function PastorPage() {
         tenNhiemSo?: string | null;
         diaChi?: string | null;
         status?: "active" | "inactive";
+        histories?: {
+          title: string;
+          workplace: string;
+          locationType?: string | null;
+          startYear: number | null;
+          endYear: number | null;
+        }[];
       };
     }) => {
       const res = await api.api["giao-pham"][":name"].$patch({
@@ -280,6 +326,21 @@ export function PastorPage() {
       return res.json();
     },
     onSuccess: (_data, vars) => {
+      setSelectedPerson((previous) =>
+        previous
+          ? {
+              ...previous,
+              ...vars.data,
+              histories: (vars.data.histories ?? previous.histories ?? []).map(
+                (history, sortOrder) => ({
+                  ...history,
+                  id: previous.histories?.[sortOrder]?.id ?? 0,
+                  sortOrder,
+                }),
+              ),
+            }
+          : previous,
+      );
       setEditingPerson(null);
       queryClient.invalidateQueries({ queryKey: ["pastor"] });
     },
@@ -329,6 +390,15 @@ export function PastorPage() {
         tenNhiemSo: editPastorTenNhiemSo.trim() || null,
         diaChi: editPastorDiaChi.trim() || null,
         status: editPastorStatus as "active" | "inactive",
+        histories: editPastorHistories
+          .filter((history) => history.title.trim() && history.workplace.trim())
+          .map((history) => ({
+            title: history.title.trim(),
+            workplace: history.workplace.trim(),
+            locationType: history.locationType?.trim() || null,
+            startYear: history.startYear,
+            endYear: history.endYear,
+          })),
       },
     });
   };
@@ -358,143 +428,153 @@ export function PastorPage() {
   return (
     <>
       <div className="space-y-5">
-        <div
-          className="will-change-transform"
-          style={{
-            transform: `translateY(${Math.max(-scrollY, -150)}px)`,
-            opacity: Math.max(1 - scrollY / 90, 0),
-            transition: "none",
-          }}
-        >
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 leading-tight">
-            Danh Bộ Giáo Phẩm ({totalPastors})
-          </h1>
-          <p className="text-sm text-slate-500 mt-1 leading-snug">
-            Mục sư Quản nhiệm, Kiêm nhiệm & Truyền đạo Đặc trách tại KV TP.HCM
-          </p>
-        </div>
+        {!pastor && (
+          <>
+            <div
+              className="will-change-transform"
+              style={{
+                transform: `translateY(${Math.max(-scrollY, -150)}px)`,
+                opacity: Math.max(1 - scrollY / 90, 0),
+                transition: "none",
+              }}
+            >
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 leading-tight">
+                Danh Bộ Giáo Phẩm ({totalPastors})
+              </h1>
+              <p className="text-sm text-slate-500 mt-1 leading-snug">
+                Mục sư Quản nhiệm, Kiêm nhiệm & Truyền đạo Đặc trách tại KV
+                TP.HCM
+              </p>
+            </div>
 
-        <div
-          className={`sticky z-20 ${isMobile ? "top-14" : "top-4"} pb-2 rounded-xl`}
-        >
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <Input
-              type="search"
-              value={search}
-              onChange={handleSearchChange}
-              placeholder="Tìm tên Mục sư, Truyền đạo, số điện thoại hoặc Hội Thánh..."
-              className="pl-10 text-xs"
-            />
-          </div>
-        </div>
+            <div
+              className={`sticky z-20 ${isMobile ? "top-14" : "top-4"} pb-2 rounded-xl`}
+            >
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  type="search"
+                  value={search}
+                  onChange={handleSearchChange}
+                  placeholder="Tìm tên Mục sư, Truyền đạo, số điện thoại hoặc Hội Thánh..."
+                  className="pl-10 text-xs"
+                />
+              </div>
+            </div>
 
-        {isPending && pastorList.length === 0 ? (
-          <div className="space-y-3">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="h-24 rounded-xl bg-white border border-slate-200/70 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {pastorList.map((person) => (
-              <Card
-                key={person.name}
-                onClick={() => setSelectedPerson(person)}
-                className="p-4 space-y-3 hover:border-indigo-300/60 transition-colors cursor-pointer"
-              >
-                <div className="space-y-1">
-                  <h2 className="mt-1.5 text-sm font-bold text-slate-900 leading-tight">
-                    {displayPastorName(person.title, person.name)}
-                  </h2>
-                  {person.phone && (
-                    <a
-                      href={`tel:${person.phone}`}
-                      className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 hover:underline cursor-pointer mb-4 leading-tight"
-                    >
-                      <Phone className="h-3 w-3 text-slate-500 shrink-0" />
-                      <span>{person.phone}</span>
-                    </a>
-                  )}
-
-                  {person.assignments.length > 0 ? (
+            {isPending && pastorList.length === 0 ? (
+              <div className="space-y-3">
+                {[1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    className="h-24 rounded-xl bg-white border border-slate-200/70 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {pastorList.map((person) => (
+                  <Card
+                    key={person.name}
+                    onClick={() => openPastor(person)}
+                    className="p-4 space-y-3 hover:border-indigo-300/60 transition-colors cursor-pointer"
+                  >
                     <div className="space-y-1">
-                      {person.assignments.map((a, i) => {
-                        const isOrg =
-                          a.organizationId !== null && a.churchId === null;
-                        return (
-                          <div
-                            key={`assign-${i}`}
-                            onClick={
-                              a.isOtherWork
-                                ? undefined
-                                : isOrg
-                                  ? (e) => {
-                                      e.stopPropagation();
-                                      handleOrganizationClick(a.organizationId);
-                                    }
-                                  : (e) => {
-                                      e.stopPropagation();
-                                      handleChurchClick(a.churchId);
-                                    }
-                            }
-                            className="flex items-center justify-between gap-2 text-xs rounded-lg px-3 py-2 hover:bg-slate-50 cursor-pointer leading-tight"
-                          >
-                            <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
-                              {a.isOtherWork ? (
-                                <span className="h-3.5 w-3.5 text-slate-400 shrink-0">
-                                  {a.churchName}
-                                </span>
-                              ) : (
-                                <>
-                                  {isOrg ? (
-                                    <Building2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                      <h2 className="mt-1.5 text-sm font-bold text-slate-900 leading-tight">
+                        {displayPastorName(person.title, person.name)}
+                      </h2>
+                      {person.phone && (
+                        <a
+                          href={`tel:${person.phone}`}
+                          className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 hover:underline cursor-pointer mb-4 leading-tight"
+                        >
+                          <Phone className="h-3 w-3 text-slate-500 shrink-0" />
+                          <span>{person.phone}</span>
+                        </a>
+                      )}
+
+                      {person.assignments.length > 0 ? (
+                        <div className="space-y-1">
+                          {person.assignments.map((a, i) => {
+                            const isOrg =
+                              a.organizationId !== null && a.churchId === null;
+                            return (
+                              <div
+                                key={`assign-${i}`}
+                                onClick={
+                                  a.isOtherWork
+                                    ? undefined
+                                    : isOrg
+                                      ? (e) => {
+                                          e.stopPropagation();
+                                          handleOrganizationClick(
+                                            a.organizationId,
+                                          );
+                                        }
+                                      : (e) => {
+                                          e.stopPropagation();
+                                          handleChurchClick(a.churchId);
+                                        }
+                                }
+                                className="flex items-center justify-between gap-2 text-xs rounded-lg px-3 py-2 hover:bg-slate-50 cursor-pointer leading-tight"
+                              >
+                                <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                                  {a.isOtherWork ? (
+                                    <span className="h-3.5 w-3.5 text-slate-400 shrink-0">
+                                      {a.churchName}
+                                    </span>
                                   ) : (
-                                    <Church className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                                    <>
+                                      {isOrg ? (
+                                        <Building2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                                      ) : (
+                                        <Church className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                                      )}
+                                      <span>
+                                        {a.churchId !== null
+                                          ? displayChurchName(
+                                              a.form,
+                                              a.churchName,
+                                            )
+                                          : a.churchName}
+                                        {a.source === "db" && !isOrg
+                                          ? ` (KV ${a.regionCode})`
+                                          : ""}
+                                      </span>
+                                    </>
                                   )}
-                                  <span>
-                                    {a.churchId !== null
-                                      ? displayChurchName(a.form, a.churchName)
-                                      : a.churchName}
-                                    {a.source === "db" && !isOrg
-                                      ? ` (KV ${a.regionCode})`
-                                      : ""}
+                                </span>
+                                {!a.isOtherWork && (
+                                  <span className="shrink-0 rounded bg-white border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600 leading-tight">
+                                    {a.role}
                                   </span>
-                                </>
-                              )}
-                            </span>
-                            {!a.isOtherWork && (
-                              <span className="shrink-0 rounded bg-white border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600 leading-tight">
-                                {a.role}
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : null}
                     </div>
-                  ) : null}
-                </div>
-              </Card>
-            ))}
-            {isFetching && pastorList.length > 0 && (
-              <div className="text-center py-4 text-sm text-slate-500 leading-tight">
-                Đang tải thêm…
+                  </Card>
+                ))}
+                {isFetching && pastorList.length > 0 && (
+                  <div className="text-center py-4 text-sm text-slate-500 leading-tight">
+                    Đang tải thêm…
+                  </div>
+                )}
+                <div ref={loadMoreRef} className="h-[1px]" />
               </div>
             )}
-            <div ref={loadMoreRef} className="h-[1px]" />
-          </div>
+          </>
         )}
-
         {/* Pastor Detail Sheet */}
         <ResponsiveSheet
+          nested={nested}
           open={Boolean(selectedPerson)}
           onOpenChange={(open) => {
             if (!open) {
               setSelectedPerson(null);
-              setPopupChurchId(null);
+              onClose?.();
             }
           }}
           title={
@@ -503,35 +583,22 @@ export function PastorPage() {
               : ""
           }
         >
+          {detailLoading && (
+            <p role="status" className="text-sm text-slate-500">
+              Đang tải
+            </p>
+          )}
+          {detailError && (
+            <p role="alert" className="text-sm text-red-600">
+              Không thể tải thông tin giáo phẩm.
+            </p>
+          )}
           {selectedPerson && (
             <div className="space-y-5">
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <span className="text-xs font-semibold uppercase text-slate-400 tracking-wider leading-none">
-                  Chi tiết Giáo Phẩm
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={!isAuthenticated() || !selectedPerson}
-                  onClick={() => {
-                    if (!isAuthenticated()) return;
-                    setEditingPerson(selectedPerson);
-                  }}
-                >
-                  {editingPerson?.name === selectedPerson?.name
-                    ? "Đang chỉnh sửa..."
-                    : "Sửa thông tin"}
-                </Button>
-              </div>
               {(() => {
                 const hasAnyData = Boolean(
                   selectedPerson.phone ||
                   selectedPerson.email ||
-                  selectedPerson.chucVu ||
-                  selectedPerson.namSinh ||
-                  selectedPerson.tenNhiemSo ||
-                  selectedPerson.nhuDanh ||
-                  selectedPerson.diaChi ||
                   selectedPerson.assignments.length > 0,
                 );
                 if (!hasAnyData) return null;
@@ -556,92 +623,6 @@ export function PastorPage() {
                           <span>{selectedPerson.email}</span>
                         </a>
                       )}
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {(() => {
-                        const allRoles = new Set<string>();
-                        if (selectedPerson.chucVu) {
-                          allRoles.add(selectedPerson.chucVu);
-                        }
-                        selectedPerson.assignments.forEach((a) => {
-                          if (a.role) allRoles.add(a.role);
-                        });
-                        const rolesArray = Array.from(allRoles);
-
-                        const infoItems = [
-                          rolesArray.length > 0 ? rolesArray.join(", ") : null,
-                          selectedPerson.namSinh,
-                          selectedPerson.tenNhiemSo,
-                          selectedPerson.nhuDanh,
-                          selectedPerson.diaChi,
-                        ].filter(Boolean);
-                        const isSingle = infoItems.length === 1;
-                        return (
-                          <>
-                            {rolesArray.length > 0 && (
-                              <Card
-                                className={`p-4 ${isSingle ? "md:col-span-2" : ""}`}
-                              >
-                                <p className="text-xs font-semibold uppercase text-slate-400 mb-2 leading-none">
-                                  Chức vụ
-                                </p>
-                                <p className="text-xs text-slate-900 leading-tight">
-                                  {rolesArray.join(", ")}
-                                </p>
-                              </Card>
-                            )}
-                            {selectedPerson.namSinh && (
-                              <Card
-                                className={`p-4 ${isSingle ? "md:col-span-2" : ""}`}
-                              >
-                                <p className="text-xs font-semibold uppercase text-slate-400 mb-2 leading-none">
-                                  Năm sinh
-                                </p>
-                                <p className="text-xs text-slate-900 leading-tight">
-                                  {selectedPerson.namSinh}
-                                </p>
-                              </Card>
-                            )}
-                            {selectedPerson.tenNhiemSo && (
-                              <Card
-                                className={`p-4 ${isSingle ? "md:col-span-2" : ""}`}
-                              >
-                                <p className="text-xs font-semibold uppercase text-slate-400 mb-2 leading-none">
-                                  Tên nhiệm sở
-                                </p>
-                                <p className="text-xs text-slate-900 leading-tight">
-                                  {selectedPerson.tenNhiemSo}
-                                </p>
-                              </Card>
-                            )}
-                            {selectedPerson.nhuDanh && (
-                              <Card
-                                className={`p-4 ${isSingle ? "md:col-span-2" : ""}`}
-                              >
-                                <p className="text-xs font-semibold uppercase text-slate-400 mb-2 leading-none">
-                                  Nhủ danh
-                                </p>
-                                <p className="text-xs text-slate-900 leading-tight">
-                                  {selectedPerson.nhuDanh}
-                                </p>
-                              </Card>
-                            )}
-                            {selectedPerson.diaChi && (
-                              <Card
-                                className={`p-4 ${isSingle ? "md:col-span-2" : ""}`}
-                              >
-                                <p className="text-xs font-semibold uppercase text-slate-400 mb-2 leading-none">
-                                  Địa chỉ
-                                </p>
-                                <p className="text-xs text-slate-900 leading-tight">
-                                  {selectedPerson.diaChi}
-                                </p>
-                              </Card>
-                            )}
-                          </>
-                        );
-                      })()}
                     </div>
 
                     {selectedPerson.assignments.length > 0 && (
@@ -692,6 +673,72 @@ export function PastorPage() {
                             );
                           })}
                         </div>
+
+                        <h2 className="mt-5 text-xs font-semibold text-slate-900 mb-3 flex items-center gap-2 leading-none">
+                          <Shield className="h-3.5 w-3.5 text-indigo-600" />
+                          Quá trình hầu việc Chúa
+                        </h2>
+                        <div className="ml-1 border-l border-slate-200">
+                          {(selectedPerson.histories ?? []).length > 0 ? (
+                            (() => {
+                              const groupedHistories = new Map<
+                                string,
+                                NonNullable<PastorItem["histories"]>
+                              >();
+                              for (const history of selectedPerson.histories ??
+                                []) {
+                                const key = `${history.startYear ?? ""}-${history.endYear ?? "nay"}`;
+                                const group = groupedHistories.get(key) ?? [];
+                                group.push(history);
+                                groupedHistories.set(key, group);
+                              }
+
+                              return [...groupedHistories.entries()]
+                                .sort(([periodA], [periodB]) => {
+                                  const startA =
+                                    Number(periodA.split("-")[0]) || 0;
+                                  const startB =
+                                    Number(periodB.split("-")[0]) || 0;
+                                  return startB - startA;
+                                })
+                                .map(([period, histories]) => (
+                                  <div
+                                    key={period}
+                                    className="relative pb-4 pl-5 last:pb-0"
+                                  >
+                                    <span className="absolute -left-1 top-1 h-2 w-2 rounded-full border-2 border-white bg-indigo-500 ring-1 ring-indigo-500" />
+                                    <p className="mb-1.5 text-xs font-medium text-slate-500 leading-tight">
+                                      {period.replace("-", "–")}
+                                    </p>
+                                    <div className="space-y-1">
+                                      {[...histories]
+                                        .sort(
+                                          (a, b) => a.sortOrder - b.sortOrder,
+                                        )
+                                        .map((history) => (
+                                          <p
+                                            key={history.id}
+                                            className="text-xs leading-tight text-slate-900"
+                                          >
+                                            <strong className="font-bold">
+                                              {history.title}
+                                            </strong>{" "}
+                                            {history.locationType
+                                              ? `${history.locationType} `
+                                              : ""}
+                                            {history.workplace}
+                                          </p>
+                                        ))}
+                                    </div>
+                                  </div>
+                                ));
+                            })()
+                          ) : (
+                            <p className="text-xs text-slate-500">
+                              Chưa có quá trình hầu việc Chúa.
+                            </p>
+                          )}
+                        </div>
                       </>
                     )}
                   </>
@@ -699,10 +746,255 @@ export function PastorPage() {
               })()}
             </div>
           )}
-          {popupChurchId && selectedPerson && <ChurchDetailPopup nested churchId={popupChurchId} onClose={() => setPopupChurchId(null)} />}
-        </ResponsiveSheet>
+          {/* Pastor Edit Form */}
+          {editingPerson && (
+            <div className="max-w-lg mx-auto mt-8">
+              <Card className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-xs font-semibold text-slate-900 leading-tight">
+                    Chỉnh sửa Giáo Phẩm
+                  </h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditingPerson(null)}
+                  >
+                    <X className="h-4 w-4" /> Hủy
+                  </Button>
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSavePastor();
+                  }}
+                  className="space-y-3"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <Label htmlFor="edit-pastor-title">Chức danh</Label>
+                      <Input
+                        id="edit-pastor-title"
+                        type="text"
+                        value={editPastorTitle}
+                        onChange={(e) => setEditPastorTitle(e.target.value)}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-pastor-phone">Số điện thoại</Label>
+                      <Input
+                        id="edit-pastor-phone"
+                        type="tel"
+                        value={editPastorPhone}
+                        onChange={(e) => setEditPastorPhone(e.target.value)}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-pastor-email">Email</Label>
+                      <Input
+                        id="edit-pastor-email"
+                        type="email"
+                        value={editPastorEmail}
+                        onChange={(e) => setEditPastorEmail(e.target.value)}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-pastor-status">Trạng thái</Label>
+                      <Select
+                        id="edit-pastor-status"
+                        value={editPastorStatus}
+                        onChange={(e) => setEditPastorStatus(e.target.value)}
+                        className="w-full"
+                      >
+                        <option value="active">Hoạt động</option>
+                        <option value="inactive">Ngưng hoạt động</option>
+                      </Select>
+                    </div>
+                  </div>
 
-        {popupChurchId && !selectedPerson && <ChurchDetailPopup churchId={popupChurchId} onClose={() => setPopupChurchId(null)} />}
+                  <div className="space-y-2 border-t border-slate-100 pt-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <Label>Quá trình hầu việc Chúa</Label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setEditPastorHistories((current) => [
+                            ...current,
+                            {
+                              id: 0,
+                              title: "",
+                              workplace: "",
+                              startYear: null,
+                              endYear: null,
+                              sortOrder: current.length,
+                            },
+                          ])
+                        }
+                      >
+                        <Plus className="h-4 w-4" /> Thêm
+                      </Button>
+                    </div>
+
+                    {editPastorHistories.map((history, index) => (
+                      <div
+                        key={`${history.id}-${index}`}
+                        className="rounded-lg border border-slate-200 p-3 space-y-2"
+                      >
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <Label>Loại nơi hầu việc</Label>
+                            <Select
+                              value={history.locationType ?? ""}
+                              onChange={(e) =>
+                                setEditPastorHistories((current) =>
+                                  current.map((item, itemIndex) =>
+                                    itemIndex === index
+                                      ? {
+                                          ...item,
+                                          locationType: e.target.value || null,
+                                        }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              className="w-full"
+                            >
+                              <option value="">Không có</option>
+                              <option value="Hội Thánh">Hội Thánh</option>
+                              <option value="Điểm nhóm">Điểm nhóm</option>
+                              <option value="Hội nhánh">Hội nhánh</option>
+                              <option value="Cơ quan">Cơ quan</option>
+                            </Select>
+                          </div>
+                          <div>
+                            <Label>Nơi hầu việc</Label>
+                            <Input
+                              type="text"
+                              value={history.workplace}
+                              onChange={(e) =>
+                                setEditPastorHistories((current) =>
+                                  current.map((item, itemIndex) =>
+                                    itemIndex === index
+                                      ? { ...item, workplace: e.target.value }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              className="w-full"
+                            />
+                          </div>
+                          <div>
+                            <Label>Chức vụ</Label>
+                            <Input
+                              type="text"
+                              value={history.title}
+                              onChange={(e) =>
+                                setEditPastorHistories((current) =>
+                                  current.map((item, itemIndex) =>
+                                    itemIndex === index
+                                      ? { ...item, title: e.target.value }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              className="w-full"
+                            />
+                          </div>
+                          <div>
+                            <Label>Năm bắt đầu</Label>
+                            <Input
+                              type="number"
+                              value={history.startYear?.toString() ?? ""}
+                              onChange={(e) =>
+                                setEditPastorHistories((current) =>
+                                  current.map((item, itemIndex) =>
+                                    itemIndex === index
+                                      ? {
+                                          ...item,
+                                          startYear: e.target.value
+                                            ? Number(e.target.value)
+                                            : null,
+                                        }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              className="w-full"
+                            />
+                          </div>
+                          <div>
+                            <Label>Năm kết thúc</Label>
+                            <Input
+                              type="number"
+                              value={history.endYear?.toString() ?? ""}
+                              onChange={(e) =>
+                                setEditPastorHistories((current) =>
+                                  current.map((item, itemIndex) =>
+                                    itemIndex === index
+                                      ? {
+                                          ...item,
+                                          endYear: e.target.value
+                                            ? Number(e.target.value)
+                                            : null,
+                                        }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              className="w-full"
+                            />
+                          </div>
+                        </div>
+                        <div className="flex justify-end">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label="Xóa quá trình hầu việc"
+                            onClick={() =>
+                              setEditPastorHistories((current) =>
+                                current.filter(
+                                  (_, itemIndex) => itemIndex !== index,
+                                ),
+                              )
+                            }
+                          >
+                            <Trash2 className="h-4 w-4" /> Xóa
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      type="button"
+                      onClick={() => setEditingPerson(null)}
+                    >
+                      Hủy
+                    </Button>
+                    <Button
+                      variant="primary"
+                      type="submit"
+                      disabled={updatePastorMutation.isPending}
+                    >
+                      {updatePastorMutation.isPending
+                        ? "Đang lưu..."
+                        : "Lưu thay đổi"}
+                    </Button>
+                  </div>
+                </form>
+              </Card>
+            </div>
+          )}
+
+          {children}
+        </ResponsiveSheet>
 
         {/* Organization Detail Sheet */}
         <ResponsiveSheet
@@ -754,146 +1046,6 @@ export function PastorPage() {
           )}
         </ResponsiveSheet>
       </div>
-
-      {/* Pastor Edit Form */}
-      {editingPerson && (
-        <div className="max-w-lg mx-auto mt-8">
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xs font-semibold text-slate-900 leading-tight">
-                Chỉnh sửa Giáo Phẩm
-              </h3>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setEditingPerson(null)}
-              >
-                <X className="h-4 w-4" /> Hủy
-              </Button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSavePastor();
-              }}
-              className="space-y-3"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="edit-pastor-title">Chức danh</Label>
-                  <Input
-                    id="edit-pastor-title"
-                    type="text"
-                    value={editPastorTitle}
-                    onChange={(e) => setEditPastorTitle(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-pastor-phone">Số điện thoại</Label>
-                  <Input
-                    id="edit-pastor-phone"
-                    type="tel"
-                    value={editPastorPhone}
-                    onChange={(e) => setEditPastorPhone(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-pastor-email">Email</Label>
-                  <Input
-                    id="edit-pastor-email"
-                    type="email"
-                    value={editPastorEmail}
-                    onChange={(e) => setEditPastorEmail(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-pastor-chuc-vu">Chức vụ</Label>
-                  <Input
-                    id="edit-pastor-chuc-vu"
-                    type="text"
-                    value={editPastorChucVu}
-                    onChange={(e) => setEditPastorChucVu(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-pastor-nam-sinh">Năm sinh</Label>
-                  <Input
-                    id="edit-pastor-nam-sinh"
-                    type="number"
-                    value={editPastorNamSinh}
-                    onChange={(e) => setEditPastorNamSinh(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-pastor-ten-nhiem-so">Tên nhiệm sở</Label>
-                  <Input
-                    id="edit-pastor-ten-nhiem-so"
-                    type="text"
-                    value={editPastorTenNhiemSo}
-                    onChange={(e) => setEditPastorTenNhiemSo(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-pastor-nhu-danh">Nhủ danh</Label>
-                  <Input
-                    id="edit-pastor-nhu-danh"
-                    type="text"
-                    value={editPastorNhuDanh}
-                    onChange={(e) => setEditPastorNhuDanh(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <Label htmlFor="edit-pastor-dia-chi">Địa chỉ</Label>
-                  <Input
-                    id="edit-pastor-dia-chi"
-                    type="text"
-                    value={editPastorDiaChi}
-                    onChange={(e) => setEditPastorDiaChi(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-pastor-status">Trạng thái</Label>
-                  <Select
-                    id="edit-pastor-status"
-                    value={editPastorStatus}
-                    onChange={(e) => setEditPastorStatus(e.target.value)}
-                    className="w-full"
-                  >
-                    <option value="active">Hoạt động</option>
-                    <option value="inactive">Ngưng hoạt động</option>
-                  </Select>
-                </div>
-              </div>
-              <div className="mt-4 flex items-center justify-end gap-2">
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => setEditingPerson(null)}
-                >
-                  Hủy
-                </Button>
-                <Button
-                  variant="primary"
-                  type="submit"
-                  disabled={updatePastorMutation.isPending}
-                >
-                  {updatePastorMutation.isPending
-                    ? "Đang lưu..."
-                    : "Lưu thay đổi"}
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </div>
-      )}
 
       {/* Church Edit Form */}
       {editingChurch && (

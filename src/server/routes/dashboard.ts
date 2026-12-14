@@ -1,22 +1,31 @@
-import { Hono } from 'hono';
-import { db } from '../../db';
-import { churches, regions, governanceLevels, pastors, departments } from '../../db/schema';
-import { memoryStore } from '../memory-store';
+import { Hono } from "hono";
+import { db } from "../../db";
+import {
+  churches,
+  regions,
+  governanceLevels,
+  pastors,
+  departments,
+  leadershipMembers,
+} from "../../db/schema";
+import { memoryStore } from "../memory-store";
 
-export const dashboardRoute = new Hono().get('/', async (c) => {
+export const dashboardRoute = new Hono().get("/", async (c) => {
   if (!db) {
     const list = memoryStore.churches;
     const totalMembers = list.reduce((sum, item) => sum + item.memberCount, 0);
-    const chiHoiCount = list.filter((x) => x.form === 'Chi hội').length;
-    const diemNhomCount = list.filter((x) => x.form === 'Điểm nhóm').length;
-    const hoiNhanhCount = list.filter((x) => x.form === 'Hội nhánh').length;
-    const tuLapCount = list.filter((x) => x.autonomy === 'Tự lập').length;
-    const tuDuongCount = list.filter((x) => x.autonomy === 'Tự dưỡng').length;
-    const chinhThucCount = list.filter((x) => x.legalType === 'Chính thức').length;
-    const noiBoCount = list.filter((x) => x.legalType === 'Nội bộ').length;
+    const chiHoiCount = list.filter((x) => x.form === "Chi hội").length;
+    const diemNhomCount = list.filter((x) => x.form === "Điểm nhóm").length;
+    const hoiNhanhCount = list.filter((x) => x.form === "Hội nhánh").length;
+    const tuLapCount = list.filter((x) => x.autonomy === "Tự lập").length;
+    const tuDuongCount = list.filter((x) => x.autonomy === "Tự dưỡng").length;
+    const chinhThucCount = list.filter(
+      (x) => x.legalType === "Chính thức",
+    ).length;
+    const noiBoCount = list.filter((x) => x.legalType === "Nội bộ").length;
 
     const uniquePastors = new Set(
-      list.map((x) => x.pastorName).filter((n): n is string => Boolean(n))
+      list.map((x) => x.pastorName).filter((n): n is string => Boolean(n)),
     );
 
     const regionBreakdown = memoryStore.regions.map((reg) => {
@@ -24,15 +33,15 @@ export const dashboardRoute = new Hono().get('/', async (c) => {
       return {
         ...reg,
         totalUnits: regChurches.length,
-        chiHoiCount: regChurches.filter((x) => x.form === 'Chi hội').length,
-        diemNhomCount: regChurches.filter((x) => x.form === 'Điểm nhóm').length,
-        hoiNhanhCount: regChurches.filter((x) => x.form === 'Hội nhánh').length,
+        chiHoiCount: regChurches.filter((x) => x.form === "Chi hội").length,
+        diemNhomCount: regChurches.filter((x) => x.form === "Điểm nhóm").length,
+        hoiNhanhCount: regChurches.filter((x) => x.form === "Hội nhánh").length,
         memberCount: regChurches.reduce((s, x) => s + x.memberCount, 0),
       };
     });
 
     return c.json({
-      mode: 'memory' as const,
+      mode: "memory" as const,
       summary: {
         totalCongregations: list.length,
         totalMembers,
@@ -48,18 +57,30 @@ export const dashboardRoute = new Hono().get('/', async (c) => {
       },
       regionBreakdown,
       governanceLevels: memoryStore.governanceLevels,
+      leadershipMembers: memoryStore.leadershipMembers,
     });
   }
 
-  const [allChurches, allRegions, allLevels, allPastors, allDepartments] = await Promise.all([
+  const [
+    allChurches,
+    allRegions,
+    allLevels,
+    allPastors,
+    allDepartments,
+    allLeadershipMembers,
+  ] = await Promise.all([
     db.select().from(churches),
     db.select().from(regions),
     db.select().from(governanceLevels),
     db.select().from(pastors),
     db.select().from(departments),
+    db.select().from(leadershipMembers).orderBy(leadershipMembers.sortOrder),
   ]);
 
-  const totalMembers = allChurches.reduce((sum, item) => sum + item.memberCount, 0);
+  const totalMembers = allChurches.reduce(
+    (sum, item) => sum + item.memberCount,
+    0,
+  );
 
   const regionBreakdown = allRegions
     .sort((a, b) => a.id - b.id)
@@ -68,29 +89,31 @@ export const dashboardRoute = new Hono().get('/', async (c) => {
       return {
         ...reg,
         totalUnits: regChurches.length,
-        chiHoiCount: regChurches.filter((x) => x.form === 'Chi hội').length,
-        diemNhomCount: regChurches.filter((x) => x.form === 'Điểm nhóm').length,
-        hoiNhanhCount: regChurches.filter((x) => x.form === 'Hội nhánh').length,
+        chiHoiCount: regChurches.filter((x) => x.form === "Chi hội").length,
+        diemNhomCount: regChurches.filter((x) => x.form === "Điểm nhóm").length,
+        hoiNhanhCount: regChurches.filter((x) => x.form === "Hội nhánh").length,
         memberCount: regChurches.reduce((s, x) => s + x.memberCount, 0),
       };
     });
 
   return c.json({
-    mode: 'postgres' as const,
+    mode: "postgres" as const,
     summary: {
       totalCongregations: allChurches.length,
       totalMembers,
-      chiHoiCount: allChurches.filter((x) => x.form === 'Chi hội').length,
-      diemNhomCount: allChurches.filter((x) => x.form === 'Điểm nhóm').length,
-      hoiNhanhCount: allChurches.filter((x) => x.form === 'Hội nhánh').length,
-      tuLapCount: allChurches.filter((x) => x.autonomy === 'Tự lập').length,
-      tuDuongCount: allChurches.filter((x) => x.autonomy === 'Tự dưỡng').length,
-      chinhThucCount: allChurches.filter((x) => x.legalType === 'Chính thức').length,
-      noiBoCount: allChurches.filter((x) => x.legalType === 'Nội bộ').length,
+      chiHoiCount: allChurches.filter((x) => x.form === "Chi hội").length,
+      diemNhomCount: allChurches.filter((x) => x.form === "Điểm nhóm").length,
+      hoiNhanhCount: allChurches.filter((x) => x.form === "Hội nhánh").length,
+      tuLapCount: allChurches.filter((x) => x.autonomy === "Tự lập").length,
+      tuDuongCount: allChurches.filter((x) => x.autonomy === "Tự dưỡng").length,
+      chinhThucCount: allChurches.filter((x) => x.legalType === "Chính thức")
+        .length,
+      noiBoCount: allChurches.filter((x) => x.legalType === "Nội bộ").length,
       totalPastors: allPastors.length,
       totalDepartments: allDepartments.length,
     },
     regionBreakdown,
     governanceLevels: allLevels.sort((a, b) => a.tier - b.tier),
+    leadershipMembers: allLeadershipMembers,
   });
 });

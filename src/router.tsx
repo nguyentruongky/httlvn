@@ -4,6 +4,7 @@ import {
   createRouter,
   Outlet,
 } from '@tanstack/react-router';
+import { DetailPopupProvider } from './components/details/DetailPopupProvider';
 import { AppShell } from './components/layout/AppShell';
 import { DashboardPage } from './pages/DashboardPage';
 import { ChurchesPage } from './pages/ChurchesPage';
@@ -16,9 +17,9 @@ import { CalendarPage } from './pages/CalendarPage';
 
 const rootRoute = createRootRoute({
   component: () => (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <DetailPopupProvider>
+      <AppShell><Outlet /></AppShell>
+    </DetailPopupProvider>
   ),
 });
 

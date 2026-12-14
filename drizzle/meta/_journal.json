@@ -29,6 +29,27 @@
       "when": 1795641046660,
       "tag": "0003_clear_the_order",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797232865630,
+      "tag": "0004_minor_sphinx",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797235000000,
+      "tag": "0005_pastor_history_location_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797235659859,
+      "tag": "0006_leadership_members",
+      "breakpoints": true
     }
   ]
 }
