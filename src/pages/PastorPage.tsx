@@ -562,7 +562,7 @@ export function PastorPage({
                     Đang tải thêm…
                   </div>
                 )}
-                <div ref={loadMoreRef} className="h-[1px]" />
+                <div ref={loadMoreRef} className="h-px" />
               </div>
             )}
           </>
@@ -1145,7 +1145,7 @@ export function PastorPage({
                     id="edit-church-note"
                     value={editChurchNote}
                     onChange={(e) => setEditChurchNote(e.target.value)}
-                    className="w-full min-h-[80px]"
+                    className="w-full min-h-20"
                   />
                 </div>
               </div>

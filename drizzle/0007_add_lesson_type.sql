@@ -1,0 +1,1 @@
+ALTER TABLE "lessons" ADD COLUMN IF NOT EXISTS "lesson_type" text;--> statement-breakpoint

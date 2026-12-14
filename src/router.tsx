@@ -3,78 +3,91 @@ import {
   createRoute,
   createRouter,
   Outlet,
-} from '@tanstack/react-router';
-import { DetailPopupProvider } from './components/details/DetailPopupProvider';
-import { AppShell } from './components/layout/AppShell';
-import { DashboardPage } from './pages/DashboardPage';
-import { ChurchesPage } from './pages/ChurchesPage';
-import { DepartmentsPage } from './pages/DepartmentsPage';
-import { PastorPage } from './pages/PastorPage';
-import { LoginPage } from './pages/LoginPage';
-import { LessonsPage } from './pages/LessonsPage';
-import { LessonDetailPage } from './pages/LessonDetailPage';
-import { CalendarPage } from './pages/CalendarPage';
+  redirect,
+} from "@tanstack/react-router";
+import { DetailPopupProvider } from "./components/details/DetailPopupProvider";
+import { AppShell } from "./components/layout/AppShell";
+import { DashboardPage } from "./pages/DashboardPage";
+import { ChurchesPage } from "./pages/ChurchesPage";
+import { DepartmentsPage } from "./pages/DepartmentsPage";
+import { PastorPage } from "./pages/PastorPage";
+import { LoginPage } from "./pages/LoginPage";
+import { CalendarPage } from "./pages/CalendarPage";
 
 const rootRoute = createRootRoute({
   component: () => (
     <DetailPopupProvider>
-      <AppShell><Outlet /></AppShell>
+      <AppShell>
+        <Outlet />
+      </AppShell>
     </DetailPopupProvider>
   ),
 });
 
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
+  path: "/",
   component: DashboardPage,
 });
 
 const churchesRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/churches',
+  path: "/churches",
   component: ChurchesPage,
 });
 
 const churchDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/churches/$churchId',
+  path: "/churches/$churchId",
   component: ChurchesPage,
 });
 
 const departmentsRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/departments',
+  path: "/departments",
   component: DepartmentsPage,
 });
 
 const pastorRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/giao-pham',
+  path: "/giao-pham",
   component: PastorPage,
 });
 
 const lessonsRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/lessons',
-  component: LessonsPage,
+  path: "/lessons",
+  beforeLoad: () => {
+    throw redirect({ to: "/" });
+  },
 });
 
 export const lessonDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/lessons/$lessonId',
-  component: LessonDetailPage,
+  path: "/lessons/$lessonId",
+  beforeLoad: () => {
+    throw redirect({ to: "/" });
+  },
 });
 
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/login',
+  path: "/login",
   component: LoginPage,
 });
 
 const calendarRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/calendar',
+  path: "/calendar",
   component: CalendarPage,
+});
+
+const bibleOverviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/bible-overview",
+  beforeLoad: () => {
+    throw redirect({ to: "/" });
+  },
 });
 
 const routeTree = rootRoute.addChildren([
@@ -86,15 +99,16 @@ const routeTree = rootRoute.addChildren([
   pastorRoute,
   lessonsRoute,
   lessonDetailRoute,
+  bibleOverviewRoute,
   loginRoute,
 ]);
 
 export const router = createRouter({
   routeTree,
-  defaultPreload: 'intent',
+  defaultPreload: "intent",
 });
 
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }

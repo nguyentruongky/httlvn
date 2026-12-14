@@ -7,7 +7,6 @@ import {
   UserCheck,
   ShieldCheck,
   LogOut,
-  BookOpen,
   CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,7 +18,6 @@ const navItems = [
   { to: "/churches", label: "Hội Thánh", icon: Church },
   // { to: "/departments", label: "Ban ngành", icon: Layers },
   { to: "/giao-pham", label: "Giáo phẩm", icon: UserCheck },
-  { to: "/lessons", label: "Bài học", icon: BookOpen },
   { to: "/calendar", label: "Lịch", icon: CalendarDays },
 ] as const;
 

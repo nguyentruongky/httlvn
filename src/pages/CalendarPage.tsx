@@ -198,7 +198,7 @@ export function CalendarPage() {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <div className="min-w-[760px]">
+            <div className="min-w-190">
               <div className="grid grid-cols-7 bg-slate-50">
                 {[
                   "Thứ hai",

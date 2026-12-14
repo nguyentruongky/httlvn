@@ -85,6 +85,11 @@ export function LessonDetailPage() {
   const dateDisplay = `${lesson.id.slice(6, 8)}/${lesson.id.slice(4, 6)}/${lesson.id.slice(0, 4)}`;
 
   const formattedContent = lesson.content
+    .replace(/^Thánh Kinh Lược Khảo\s*/i, '')
+    .replace(/^BÀI\s+\d+:.*\n+/i, '')
+    .replace(/^Bài\s+\d+:.*\n+/i, '')
+    .replace(new RegExp(`^${lesson.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*`, 'i'), '')
+    .replace(/^Nguồn:\s*.*$/gm, '')
     .split('\n\n')
     .map((para: string) => {
       let formatted = para;

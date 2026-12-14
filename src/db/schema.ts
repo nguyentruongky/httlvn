@@ -310,6 +310,7 @@ export const lessons = pgTable("lessons", {
   tags: text("tags").array().notNull().default([]),
   questions: text("questions").notNull(),
   contact: text("contact").notNull(),
+  lessonType: text("lesson_type"),
   searchText: text("search_text"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
