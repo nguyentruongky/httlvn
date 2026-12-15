@@ -55,6 +55,7 @@ type ChurchItem = {
   memberCount: number;
   regularAttendanceCount: number;
   note: string | null;
+  pastorId?: number | null;
   pastorName: string | null;
   pastorTitle: string | null;
   pastorRole: string | null;
@@ -723,25 +724,48 @@ export function ChurchesPage({
         </p>
       )}
       {!selectedChurch && (
-        <div className="space-y-3" aria-busy={detailLoading}>
-          {[
-            "Pháp lý & Tự trị",
-            "Khu vực",
-            "Địa chỉ sau sáp nhập 2026",
-            "Địa chỉ cũ",
-            "Năm thành lập",
-            "Số tín hữu",
-            "Trung tín",
-          ].map((label) => (
-            <div key={label} className="rounded-xl bg-slate-50 p-4">
-              <p className="mb-2 text-xs text-slate-500">{label}</p>
-              <p className="text-sm text-slate-500">
-                {detailLoading ? "Đang tải" : "—"}
-              </p>
-            </div>
-          ))}
+        <div className="space-y-4" aria-busy={detailLoading}>
+          <div className="flex flex-wrap gap-2">
+            {["Pháp lý", "Tự trị", "Khu vực"].map((label) => (
+              <Badge key={label} variant="default" className="px-3 py-1.5">
+                {label}: {detailLoading ? "Đang tải" : "—"}
+              </Badge>
+            ))}
+          </div>
+          <div className="space-y-3">
+            {["Địa chỉ sau sáp nhập 2026", "Địa chỉ cũ"].map((label, index) => (
+              <div key={label} className="rounded-xl bg-slate-50 p-4">
+                <p className={cn(
+                  "text-[11px] font-semibold uppercase tracking-wider leading-none mb-2",
+                  index === 0 ? "text-indigo-600" : "text-slate-400",
+                )}>
+                  {label}
+                </p>
+                <p className="text-sm text-slate-500 leading-tight">
+                  {detailLoading ? "Đang tải" : "—"}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: "Năm thành lập", Icon: Calendar },
+              { label: "Số tín hữu", Icon: Users },
+              { label: "Trung tín", Icon: Calendar },
+            ].map(({ label, Icon }) => (
+              <div key={label} className="min-w-0 rounded-xl bg-slate-50 p-4">
+                <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-2">
+                  {label}
+                </p>
+                <p className="text-base font-bold text-slate-900 flex items-center gap-1.5 leading-tight">
+                  <Icon className="h-4 w-4 shrink-0 text-slate-400" />
+                  <span aria-label={detailLoading ? "Đang tải" : undefined}>—</span>
+                </p>
+              </div>
+            ))}
+          </div>
           <div className="rounded-xl bg-slate-50 p-4">
-            <p className="mb-2 text-xs text-slate-500">Giáo phẩm</p>
+            <p className="mb-2 text-[11px] font-semibold uppercase text-slate-400">Giáo phẩm</p>
             <p className="text-sm text-slate-500">
               {pastorsLoading
                 ? "Đang tải"
@@ -931,12 +955,13 @@ export function ChurchesPage({
                           type="button"
                           onClick={() =>
                             openPastor({
+                              id: selectedChurch.pastorId,
                               name: selectedChurch.pastorName!,
                               title: selectedChurch.pastorTitle,
                               phone: selectedChurch.pastorPhone,
                             })
                           }
-                          className="text-left text-sm font-medium text-slate-900 hover:text-indigo-600 leading-tight"
+                          className="line-clamp-2 max-w-full break-words text-left text-sm font-medium text-slate-900 hover:text-indigo-600 leading-tight"
                         >
                           {displayPastorName(
                             selectedChurch.pastorTitle,
@@ -1015,7 +1040,7 @@ export function ChurchesPage({
                               <button
                                 type="button"
                                 onClick={() => openPastor(p)}
-                                className="text-left text-sm font-medium text-slate-900 hover:text-indigo-600 truncate leading-tight"
+                                className="line-clamp-2 max-w-full break-words text-left text-sm font-medium text-slate-900 hover:text-indigo-600 leading-tight"
                               >
                                 {p.title ? `${p.title} ` : ""}
                                 {p.name}
@@ -1675,11 +1700,11 @@ export function ChurchesPage({
               </div>
 
               <div className="mt-3 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 leading-tight">
-                <span className="inline-flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5 text-slate-400" />
+                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                  <User className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                   {ch.pastorName ? (
                     <>
-                      <strong className="text-slate-800">
+                      <strong className="min-w-0 line-clamp-2 break-words text-slate-800">
                         {displayPastorName(ch.pastorTitle, ch.pastorName)}
                       </strong>
                       {ch.pastorRole && (

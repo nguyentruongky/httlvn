@@ -65,31 +65,19 @@ export const churchesRoute = new Hono()
       return c.json({ church: item });
     }
 
-    const [church] = await db
-      .select()
+    const [detail] = await db
+      .select({ church: churches, reg: regions, assign: pastoralAssignments, pastor: pastors })
       .from(churches)
-      .where(eq(churches.id, id));
+      .leftJoin(regions, eq(regions.id, churches.regionId))
+      .leftJoin(pastoralAssignments, eq(pastoralAssignments.churchId, churches.id))
+      .leftJoin(pastors, eq(pastors.id, pastoralAssignments.pastorId))
+      .where(eq(churches.id, id))
+      .orderBy(asc(pastoralAssignments.id))
+      .limit(1);
 
-    if (!church) return c.json({ error: 'Congregation not found' }, 404);
+    if (!detail) return c.json({ error: 'Congregation not found' }, 404);
 
-    const [reg] = await db
-      .select()
-      .from(regions)
-      .where(eq(regions.id, church.regionId));
-
-    const [assign] = await db
-      .select()
-      .from(pastoralAssignments)
-      .where(eq(pastoralAssignments.churchId, id));
-
-    const pastor = assign
-      ? (
-          await db
-            .select()
-            .from(pastors)
-            .where(eq(pastors.id, assign.pastorId))
-        )[0]
-      : null;
+    const { church, reg, assign, pastor } = detail;
 
     return c.json({
       church: {
@@ -114,6 +102,7 @@ export const churchesRoute = new Hono()
         memberCount: church.memberCount,
         regularAttendanceCount: church.regularAttendanceCount,
         note: church.note,
+        pastorId: pastor?.id ?? null,
         pastorName: pastor?.fullName ?? null,
         pastorTitle: pastor?.title ?? null,
         pastorRole: assign?.role ?? null,
@@ -295,6 +284,7 @@ export const churchesRoute = new Hono()
         memberCount: item.memberCount,
         regularAttendanceCount: item.regularAttendanceCount,
         note: item.note,
+        pastorId: pastor?.id ?? null,
         pastorName: pastor?.fullName ?? null,
         pastorTitle: pastor?.title ?? null,
         pastorRole: assign?.role ?? null,

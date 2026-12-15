@@ -8,6 +8,7 @@ interface ResponsiveSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  titleClassName?: string;
   description?: string;
   children: React.ReactNode;
   maxHeight?: string;
@@ -18,6 +19,7 @@ export function ResponsiveSheet({
   open,
   onOpenChange,
   title,
+  titleClassName = "",
   description,
   children,
   maxHeight,
@@ -41,8 +43,8 @@ export function ResponsiveSheet({
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs transition-opacity duration-300" />
           <DialogPrimitive.Content className={`${sheetContentClass} ${sheetMaxHeight}`}>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
-              <div>
-                <DialogPrimitive.Title className="text-xl font-bold tracking-tight text-slate-900">
+              <div className="min-w-0 flex-1">
+                <DialogPrimitive.Title className={`break-words text-xl font-bold tracking-tight text-slate-900 ${titleClassName}`}>
                   {title}
                 </DialogPrimitive.Title>
                 {description && (
@@ -51,7 +53,7 @@ export function ResponsiveSheet({
                   </DialogPrimitive.Description>
                 )}
               </div>
-              <DialogPrimitive.Close className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
+              <DialogPrimitive.Close className="ml-auto shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
                 <X className="h-5 w-5" />
               </DialogPrimitive.Close>
             </div>
@@ -70,7 +72,7 @@ export function ResponsiveSheet({
         <Drawer.Content className={`${drawerContentClass} ${drawerMaxHeight}`}>
           <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-slate-300" />
           <div className="p-5 overflow-y-auto [scrollbar-width:none] &::-webkit-scrollbar:[hidden]">
-            <Drawer.Title className="text-xl font-bold tracking-tight text-slate-900">
+            <Drawer.Title className={`break-words text-xl font-bold tracking-tight text-slate-900 ${titleClassName}`}>
               {title}
             </Drawer.Title>
             {description && (

@@ -117,8 +117,8 @@ export function PastorPage({
     let active = true;
     const load = async () => {
       try {
-        const res = await api.api["giao-pham"][":name"].$get({
-          param: { name: encodeURIComponent(pastor.name) },
+        const res = await api.api["giao-pham"][":identifier"].$get({
+          param: { identifier: pastor.id != null ? String(pastor.id) : encodeURIComponent(pastor.name) },
         });
         if (!res.ok) throw new Error("Failed to load pastor");
         const json = await res.json();
@@ -289,9 +289,9 @@ export function PastorPage({
     } catch {}
   };
 
-  const handlePastorClickFromOrg = (pastorName: string) => {
+  const handlePastorClickFromOrg = (person: PastorPreview) => {
     setSelectedOrganization(null);
-    openPastor({ name: pastorName });
+    openPastor(person);
   };
 
   const updatePastorMutation = useMutation({
@@ -480,7 +480,7 @@ export function PastorPage({
                     className="p-4 space-y-3 hover:border-indigo-300/60 transition-colors cursor-pointer"
                   >
                     <div className="space-y-1">
-                      <h2 className="mt-1.5 text-sm font-bold text-slate-900 leading-tight">
+                      <h2 className="mt-1.5 line-clamp-2 break-words text-sm font-bold text-slate-900 leading-tight">
                         {displayPastorName(person.title, person.name)}
                       </h2>
                       {person.phone && (
@@ -570,6 +570,7 @@ export function PastorPage({
         {/* Pastor Detail Sheet */}
         <ResponsiveSheet
           nested={nested}
+          titleClassName="line-clamp-2"
           open={Boolean(selectedPerson)}
           onOpenChange={(open) => {
             if (!open) {
@@ -653,7 +654,7 @@ export function PastorPage({
                                   {isOrg && (
                                     <Building2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
                                   )}
-                                  <div className="text-xs font-medium text-slate-900 leading-tight">
+                                  <div className="line-clamp-2 break-words text-xs font-medium text-slate-900 leading-tight">
                                     {a.isOtherWork
                                       ? a.churchName
                                       : a.churchId !== null
@@ -1012,18 +1013,18 @@ export function PastorPage({
                   {selectedOrganization.pastors.map((p: any) => (
                     <div
                       key={p.id || p.name}
-                      onClick={() => handlePastorClickFromOrg(p.name)}
+                      onClick={() => handlePastorClickFromOrg(p)}
                       className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 hover:bg-slate-50 transition-colors cursor-pointer"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
                         <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                        <div>
+                        <div className="min-w-0">
                           {p.title ? (
                             <div className="text-xs text-slate-500 leading-tight">
                               {p.title}
                             </div>
                           ) : null}
-                          <div className="text-xs font-medium text-slate-900 leading-tight">
+                          <div className="line-clamp-2 break-words text-xs font-medium text-slate-900 leading-tight">
                             {p.name}
                           </div>
                         </div>

@@ -1,10 +1,12 @@
 import { Hono } from "hono";
+import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import {
   churches,
   regions,
   governanceLevels,
   pastors,
+  pastoralAssignments,
   departments,
   leadershipMembers,
 } from "../../db/schema";
@@ -12,7 +14,7 @@ import { memoryStore } from "../memory-store";
 
 export const dashboardRoute = new Hono().get("/", async (c) => {
   if (!db) {
-    const list = memoryStore.churches;
+    const list = memoryStore.churches.filter((church) => church.isInHcm);
     const totalMembers = list.reduce((sum, item) => sum + item.memberCount, 0);
     const chiHoiCount = list.filter((x) => x.form === "Chi hội").length;
     const diemNhomCount = list.filter((x) => x.form === "Điểm nhóm").length;
@@ -69,10 +71,14 @@ export const dashboardRoute = new Hono().get("/", async (c) => {
     allDepartments,
     allLeadershipMembers,
   ] = await Promise.all([
-    db.select().from(churches),
+    db.select().from(churches).where(eq(churches.province, "TP. HCM")),
     db.select().from(regions),
     db.select().from(governanceLevels),
-    db.select().from(pastors),
+    db.selectDistinct({ id: pastors.id })
+      .from(pastors)
+      .innerJoin(pastoralAssignments, eq(pastoralAssignments.pastorId, pastors.id))
+      .innerJoin(churches, eq(churches.id, pastoralAssignments.churchId))
+      .where(eq(churches.province, "TP. HCM")),
     db.select().from(departments),
     db.select().from(leadershipMembers).orderBy(leadershipMembers.sortOrder),
   ]);

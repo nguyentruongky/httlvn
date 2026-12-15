@@ -359,6 +359,7 @@ export const pastorRoute = new Hono()
     const dedupedMap = new Map<
       string,
       {
+        id: number;
         name: string;
         title: string | null;
         phone: string | null;
@@ -455,8 +456,13 @@ export const pastorRoute = new Hono()
     });
   })
 
-  .get("/:name", async (c) => {
-    const name = decodeURIComponent(c.req.param("name"));
+  .get("/:identifier", async (c) => {
+    // Numeric identifiers use the primary key; retain legacy name links.
+    const name = c.req.param("identifier");
+    const id = /^\d+$/.test(name) ? Number(name) : null;
+    if (id !== null && (!Number.isSafeInteger(id) || id < 1 || id > 2147483647)) {
+      return c.json({ error: "Invalid pastor ID" }, 400);
+    }
 
     if (!db) {
       const churches = memoryStore.churches.filter(
@@ -496,14 +502,18 @@ export const pastorRoute = new Hono()
     const [pastor] = await db
       .select()
       .from(pastors)
-      .where(eq(pastors.fullName, name))
+      .where(id !== null ? eq(pastors.id, id) : eq(pastors.fullName, name))
       .limit(1);
     if (!pastor) return c.json({ error: "Pastor not found" }, 404);
 
-    const allAssignments = await db
-      .select()
-      .from(pastoralAssignments)
-      .where(eq(pastoralAssignments.pastorId, pastor.id));
+    const [allAssignments, allRegions, histories] = await Promise.all([
+      db.select().from(pastoralAssignments)
+        .where(eq(pastoralAssignments.pastorId, pastor.id)),
+      db.select().from(regions),
+      db.select().from(pastorHistories)
+        .where(eq(pastorHistories.pastorId, pastor.id))
+        .orderBy(pastorHistories.sortOrder, desc(pastorHistories.startYear)),
+    ]);
 
     const churchIds = allAssignments
       .map((a) => a.churchId)
@@ -511,26 +521,14 @@ export const pastorRoute = new Hono()
     const organizationIds = allAssignments
       .map((a) => a.organizationId)
       .filter((id): id is number => id !== null);
-    const allChurches =
+    const [allChurches, allOrganizations] = await Promise.all([
       churchIds.length > 0
-        ? await db
-            .select()
-            .from(churches)
-            .where(inArray(churches.id, churchIds))
-        : [];
-    const allOrganizations =
+        ? db.select().from(churches).where(inArray(churches.id, churchIds))
+        : [],
       organizationIds.length > 0
-        ? await db
-            .select()
-            .from(organizations)
-            .where(inArray(organizations.id, organizationIds))
-        : [];
-    const allRegions = await db.select().from(regions);
-    const histories = await db
-      .select()
-      .from(pastorHistories)
-      .where(eq(pastorHistories.pastorId, pastor.id))
-      .orderBy(pastorHistories.sortOrder, desc(pastorHistories.startYear));
+        ? db.select().from(organizations).where(inArray(organizations.id, organizationIds))
+        : [],
+    ]);
 
     const churchMap = new Map(allChurches.map((ch) => [ch.id, ch]));
     const orgMap = new Map(allOrganizations.map((o) => [o.id, o]));
