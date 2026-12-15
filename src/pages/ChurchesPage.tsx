@@ -239,17 +239,21 @@ export function ChurchesPage({
 
     const loadChurch = async () => {
       try {
-        const res = await api.api.churches[":id"].$get({
-          param: { id: String(churchIdParam) },
+        const church = await queryClient.fetchQuery({
+          queryKey: ["church-detail", churchIdParam],
+          staleTime: 5 * 60 * 1000,
+          queryFn: async () => {
+            const res = await api.api.churches[":id"].$get({
+              param: { id: String(churchIdParam) },
+            });
+            if (!res.ok) throw new Error("Failed to load church");
+            const json = await res.json();
+            return json.church;
+          },
         });
-        if (!res.ok) throw new Error("Failed to load church");
-        const json = await res.json();
         if (active) {
-          queryClient.setQueryData(
-            ["church-preview", churchIdParam],
-            json.church,
-          );
-          setSelectedChurch(json.church);
+          queryClient.setQueryData(["church-preview", churchIdParam], church);
+          setSelectedChurch(church);
         }
       } catch {
         if (active) setDetailError(true);
@@ -259,12 +263,19 @@ export function ChurchesPage({
     };
     const loadPastors = async () => {
       try {
-        const res = await api.api.churches[":id"].pastors.$get({
-          param: { id: String(churchIdParam) },
+        const pastors = await queryClient.fetchQuery({
+          queryKey: ["church-pastors", churchIdParam],
+          staleTime: 5 * 60 * 1000,
+          queryFn: async () => {
+            const res = await api.api.churches[":id"].pastors.$get({
+              param: { id: String(churchIdParam) },
+            });
+            if (!res.ok) throw new Error("Failed to load pastors");
+            const json = await res.json();
+            return json.pastors ?? [];
+          },
         });
-        if (!res.ok) throw new Error("Failed to load pastors");
-        const json = await res.json();
-        if (active) setChurchPastors(json.pastors ?? []);
+        if (active) setChurchPastors(pastors);
       } catch {
         if (active) setPastorsError(true);
       } finally {
@@ -388,7 +399,9 @@ export function ChurchesPage({
       });
       if (res.ok) {
         const json = await res.json();
-        setChurchPastors(json.pastors ?? []);
+        const pastors = json.pastors ?? [];
+        queryClient.setQueryData(["church-pastors", churchId], pastors);
+        setChurchPastors(pastors);
       }
     } catch {}
   };

@@ -102,6 +102,12 @@ function stripDateSuffix(text: string): string {
   return text.replace(/\s*\(NK:\s*\d{4}-\d{4}\)\s*$/i, "");
 }
 
+const PASTOR_DETAIL_CACHE_TTL_MS = 5 * 60 * 1000;
+const pastorDetailCache = new Map<
+  number,
+  { expiresAt: number; response: { pastor: unknown } }
+>();
+
 export const pastorRoute = new Hono()
   .get("/", async (c) => {
     const q = (c.req.query("q") || "").trim().toLowerCase();
@@ -499,6 +505,14 @@ export const pastorRoute = new Hono()
       });
     }
 
+    if (id !== null) {
+      const cached = pastorDetailCache.get(id);
+      if (cached && cached.expiresAt > Date.now()) {
+        return c.json(cached.response);
+      }
+      if (cached) pastorDetailCache.delete(id);
+    }
+
     const [pastor] = await db
       .select()
       .from(pastors)
@@ -578,7 +592,7 @@ export const pastorRoute = new Hono()
       };
     });
 
-    return c.json({
+    const response = {
       pastor: {
         id: pastor.id,
         name: pastor.fullName,
@@ -601,7 +615,14 @@ export const pastorRoute = new Hono()
           sortOrder: history.sortOrder,
         })),
       },
+    };
+
+    pastorDetailCache.set(pastor.id, {
+      expiresAt: Date.now() + PASTOR_DETAIL_CACHE_TTL_MS,
+      response,
     });
+
+    return c.json(response);
   })
   .patch(
     "/:name",
@@ -656,6 +677,8 @@ export const pastorRoute = new Hono()
       });
 
       if (!updated) return c.json({ error: "Pastor not found" }, 404);
+
+      pastorDetailCache.delete(pastor.id);
 
       const updatedHistories = await db
         .select()

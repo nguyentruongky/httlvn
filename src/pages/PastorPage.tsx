@@ -117,19 +117,27 @@ export function PastorPage({
     let active = true;
     const load = async () => {
       try {
-        const res = await api.api["giao-pham"][":identifier"].$get({
-          param: { identifier: pastor.id != null ? String(pastor.id) : encodeURIComponent(pastor.name) },
+        const identifier =
+          pastor.id != null ? String(pastor.id) : encodeURIComponent(pastor.name);
+        const detail = await queryClient.fetchQuery({
+          queryKey: ["pastor-detail", identifier],
+          staleTime: 5 * 60 * 1000,
+          queryFn: async () => {
+            const res = await api.api["giao-pham"][":identifier"].$get({
+              param: { identifier },
+            });
+            if (!res.ok) throw new Error("Failed to load pastor");
+            return (await res.json()).pastor;
+          },
         });
-        if (!res.ok) throw new Error("Failed to load pastor");
-        const json = await res.json();
         if (active)
           setSelectedPerson((previous) => ({
             ...previous,
-            ...json.pastor,
-            id: "id" in json.pastor ? json.pastor.id : (previous?.id ?? null),
-            name: json.pastor.name ?? pastor.name,
-            histories: json.pastor.histories ?? [],
-            assignments: (json.pastor.assignments ?? []).map((a: any) => ({
+            ...detail,
+            id: "id" in detail ? detail.id : (previous?.id ?? null),
+            name: detail.name ?? pastor.name,
+            histories: detail.histories ?? [],
+            assignments: (detail.assignments ?? []).map((a: any) => ({
               ...a,
               organizationId: a.organizationId ?? null,
               source: "db",
@@ -146,7 +154,7 @@ export function PastorPage({
     return () => {
       active = false;
     };
-  }, [pastor]);
+  }, [pastor, queryClient]);
 
   const [editingPerson, setEditingPerson] = useState<PastorItem | null>(null);
   const [editingChurch, setEditingChurch] = useState<any>(null);
