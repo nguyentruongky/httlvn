@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -17,6 +17,19 @@ import {
 import { api } from "@/lib/api";
 import { Card, CardStat } from "@/components/ui/card";
 
+const DASHBOARD_CACHE_KEY = "httlvn:dashboard:v1";
+
+function readDashboardCache() {
+  if (typeof window === "undefined") return undefined;
+
+  try {
+    const cached = window.localStorage.getItem(DASHBOARD_CACHE_KEY);
+    return cached ? JSON.parse(cached) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function DashboardPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
@@ -25,7 +38,21 @@ export function DashboardPage() {
       if (!res.ok) throw new Error("Failed to load dashboard");
       return res.json();
     },
+    initialData: readDashboardCache,
+    // Always refresh once the page mounts, while the cached snapshot keeps the
+    // dashboard visible during the request.
+    refetchOnMount: "always",
   });
+
+  useEffect(() => {
+    if (!data || typeof window === "undefined") return;
+
+    try {
+      window.localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(data));
+    } catch {
+      // A full or restricted browser storage must not block the dashboard.
+    }
+  }, [data]);
 
   const summary = data?.summary;
   const regions = data?.regionBreakdown ?? [];
