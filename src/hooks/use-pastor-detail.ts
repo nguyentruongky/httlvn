@@ -12,6 +12,7 @@ export function usePastorDetail(pastor?: PastorPreview) {
       : null,
   );
   const [detailError, setDetailError] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(Boolean(pastor));
 
   useEffect(() => {
     if (!pastor) return;
@@ -26,6 +27,7 @@ export function usePastorDetail(pastor?: PastorPreview) {
       histories: pastor.histories ?? previous?.histories ?? [],
     }));
     setDetailError(false);
+    setDetailLoading(true);
 
     const load = async () => {
       try {
@@ -55,11 +57,13 @@ export function usePastorDetail(pastor?: PastorPreview) {
         }));
       } catch {
         if (active) setDetailError(true);
+      } finally {
+        if (active) setDetailLoading(false);
       }
     };
     void load();
     return () => { active = false; };
   }, [pastor, queryClient]);
 
-  return { selectedPerson, setSelectedPerson, detailError };
+  return { selectedPerson, setSelectedPerson, detailError, detailLoading };
 }

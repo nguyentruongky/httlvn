@@ -270,19 +270,35 @@ export function ChurchDetailSheet(props: any) {
                     Giáo phẩm
                   </p>
                   {selectedChurch.pastorName ? (
-                    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() =>
+                        openPastor({
+                          id: selectedChurch.pastorId,
+                          name: selectedChurch.pastorName!,
+                          title: selectedChurch.pastorTitle,
+                          phone: selectedChurch.pastorPhone,
+                        })
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          openPastor({
+                            id: selectedChurch.pastorId,
+                            name: selectedChurch.pastorName!,
+                            title: selectedChurch.pastorTitle,
+                            phone: selectedChurch.pastorPhone,
+                          });
+                        }
+                      }}
+                      className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 cursor-pointer hover:bg-slate-50"
+                    >
                       <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
                       <div className="min-w-0">
                         <button
                           type="button"
-                          onClick={() =>
-                            openPastor({
-                              id: selectedChurch.pastorId,
-                              name: selectedChurch.pastorName!,
-                              title: selectedChurch.pastorTitle,
-                              phone: selectedChurch.pastorPhone,
-                            })
-                          }
+                          onClick={(event) => event.stopPropagation()}
                           className="line-clamp-2 max-w-full wrap-break-word text-left text-sm font-medium text-slate-900 hover:text-indigo-600 leading-tight"
                         >
                           {displayPastorName(
@@ -305,6 +321,7 @@ export function ChurchDetailSheet(props: any) {
                         {selectedChurch.pastorPhone && (
                           <a
                             href={`tel:${selectedChurch.pastorPhone}`}
+                            onClick={(event) => event.stopPropagation()}
                             className="mt-1 flex items-center gap-1 text-sm text-indigo-600"
                           >
                             <Phone className="h-3.5 w-3.5" />

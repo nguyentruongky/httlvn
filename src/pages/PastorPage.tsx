@@ -79,7 +79,7 @@ export function PastorPage({
   const { openChurch, openPastor } = useDetailPopups();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const { selectedPerson, setSelectedPerson, detailError } =
+  const { selectedPerson, setSelectedPerson, detailError, detailLoading } =
     usePastorDetail(pastor);
   const [selectedOrganization, setSelectedOrganization] = useState<any>(null);
   const [scrollY, setScrollY] = useState(0);
@@ -388,6 +388,7 @@ export function PastorPage({
           )}
           <PastorDetailContent
             person={selectedPerson}
+            loading={detailLoading}
             onChurchClick={handleChurchClick}
           />
           <PastorEditForm

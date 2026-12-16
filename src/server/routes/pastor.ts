@@ -265,6 +265,13 @@ export const pastorRoute = new Hono()
       .from(pastoralAssignments)
       .where(inArray(pastoralAssignments.pastorId, pastorIds));
 
+    const assignmentsByPastor = new Map<number, typeof allAssignments>();
+    for (const assignment of allAssignments) {
+      const group = assignmentsByPastor.get(assignment.pastorId);
+      if (group) group.push(assignment);
+      else assignmentsByPastor.set(assignment.pastorId, [assignment]);
+    }
+
     const churchIds = allAssignments
       .map((a) => a.churchId)
       .filter((id): id is number => id !== null);
@@ -298,8 +305,7 @@ export const pastorRoute = new Hono()
     const list = pastorRows.map((p) => {
       const parsed = parsePastorName(p.fullName);
 
-      const dbAssigns = allAssignments
-        .filter((a) => a.pastorId === p.id)
+      const dbAssigns = (assignmentsByPastor.get(p.id) ?? [])
         .map((a) => {
           if (a.assignmentType === "other") {
             return {
@@ -520,35 +526,29 @@ export const pastorRoute = new Hono()
       .limit(1);
     if (!pastor) return c.json({ error: "Pastor not found" }, 404);
 
-    const [allAssignments, allRegions, histories] = await Promise.all([
-      db.select().from(pastoralAssignments)
+    const [assignmentRows, histories] = await Promise.all([
+      db
+        .select({
+          assignment: pastoralAssignments,
+          churchName: churches.name,
+          churchForm: churches.form,
+          churchMemberCount: churches.memberCount,
+          organizationName: organizations.name,
+          regionCode: regions.code,
+          regionName: regions.name,
+        })
+        .from(pastoralAssignments)
+        .leftJoin(churches, eq(pastoralAssignments.churchId, churches.id))
+        .leftJoin(regions, eq(churches.regionId, regions.id))
+        .leftJoin(organizations, eq(pastoralAssignments.organizationId, organizations.id))
         .where(eq(pastoralAssignments.pastorId, pastor.id)),
-      db.select().from(regions),
       db.select().from(pastorHistories)
         .where(eq(pastorHistories.pastorId, pastor.id))
         .orderBy(pastorHistories.sortOrder, desc(pastorHistories.startYear)),
     ]);
 
-    const churchIds = allAssignments
-      .map((a) => a.churchId)
-      .filter((id): id is number => id !== null);
-    const organizationIds = allAssignments
-      .map((a) => a.organizationId)
-      .filter((id): id is number => id !== null);
-    const [allChurches, allOrganizations] = await Promise.all([
-      churchIds.length > 0
-        ? db.select().from(churches).where(inArray(churches.id, churchIds))
-        : [],
-      organizationIds.length > 0
-        ? db.select().from(organizations).where(inArray(organizations.id, organizationIds))
-        : [],
-    ]);
-
-    const churchMap = new Map(allChurches.map((ch) => [ch.id, ch]));
-    const orgMap = new Map(allOrganizations.map((o) => [o.id, o]));
-    const regionMap = new Map(allRegions.map((r) => [r.id, r]));
-
-    const assignments = allAssignments.map((a) => {
+    const assignments = assignmentRows.map((row) => {
+      const a = row.assignment;
       if (a.assignmentType === "other") {
         return {
           churchId: null as number | null,
@@ -564,11 +564,10 @@ export const pastorRoute = new Hono()
         };
       }
       if (a.organizationId) {
-        const org = orgMap.get(a.organizationId);
         return {
           churchId: null as number | null,
           organizationId: a.organizationId,
-          churchName: org?.name ?? "Unknown",
+          churchName: row.organizationName ?? "Unknown",
           form: "Cơ quan" as const,
           regionCode: "—" as const,
           role: a.role,
@@ -577,17 +576,15 @@ export const pastorRoute = new Hono()
           isInHcm: false,
         };
       }
-      const ch = churchMap.get(a.churchId as number);
-      const reg = ch ? regionMap.get(ch.regionId) : undefined;
       return {
         churchId: a.churchId,
         organizationId: null as number | null,
-        churchName: ch?.name ?? "Unknown",
-        form: ch?.form ?? "Chi hội",
-        regionCode: reg?.code ?? "I",
-        regionName: reg?.name ?? "Khu vực I",
+        churchName: row.churchName ?? "Unknown",
+        form: row.churchForm ?? "Chi hội",
+        regionCode: row.regionCode ?? "I",
+        regionName: row.regionName ?? "Khu vực I",
         role: a.role,
-        memberCount: ch?.memberCount ?? 0,
+        memberCount: row.churchMemberCount ?? 0,
         isPrimary: a.isPrimary,
       };
     });

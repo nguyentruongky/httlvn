@@ -22,8 +22,10 @@ export function PastorListCard({
       <div className="space-y-1">
         <button
           type="button"
-          onClick={(event) => event.stopPropagation()}
-          onDoubleClick={onOpen}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen();
+          }}
           className="mt-1.5 block text-left line-clamp-2 wrap-break-word text-sm font-bold text-slate-900 leading-tight hover:text-indigo-600"
         >
           {displayPastorName(pastor.title, pastor.name)}

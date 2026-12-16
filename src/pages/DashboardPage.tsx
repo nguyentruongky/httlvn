@@ -71,22 +71,6 @@ export function DashboardPage() {
             VI)
           </p>
         </div>
-
-        {data && (
-          <div className="inline-flex items-center gap-1.5 self-start rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
-            {data.mode === "postgres" ? (
-              <>
-                <Database className="h-3.5 w-3.5 text-emerald-600" />
-                <span>PostgreSQL Live</span>
-              </>
-            ) : (
-              <>
-                <HardDrive className="h-3.5 w-3.5 text-indigo-600" />
-                <span>172 Cơ Sở Đã Nạp Sẵn</span>
-              </>
-            )}
-          </div>
-        )}
       </div>
 
       {/* KPI Cards */}
