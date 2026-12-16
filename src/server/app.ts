@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { serveStatic } from "hono/bun";
 import { hasDatabase } from "../db";
@@ -9,13 +10,15 @@ import { pastorRoute } from "./routes/pastor";
 import { lessonsRoute } from "./routes/lessons";
 import { authRoute } from "./routes/auth";
 
+import { editRequestsRoute } from "./routes/edit-requests";
+
 const app = new Hono();
 
 app.use("*", logger());
 
 app.onError((err, c) => {
   console.error("[API Error]", err);
-  return c.json({ error: err.message || "Internal Server Error" }, 500);
+  return c.json({ error: err instanceof HTTPException ? err.message : "Không thể xử lý yêu cầu. Vui lòng thử lại sau." }, err instanceof HTTPException ? err.status : 500);
 });
 
 const routes = app
@@ -29,6 +32,7 @@ const routes = app
       timestamp: new Date().toISOString(),
     });
   })
+  .route("/edit-requests", editRequestsRoute)
   .route("/auth", authRoute)
   .route("/dashboard", dashboardRoute)
   .route("/churches", churchesRoute)

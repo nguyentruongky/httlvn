@@ -21,20 +21,17 @@ export function DetailPopupProvider({ children }: { children: React.ReactNode })
     push({ key: ++nextKey.current, type: 'pastor', pastor });
   }, [push]);
   const value = useMemo(() => ({ openChurch, openPastor }), [openChurch, openPastor]);
-  const renderEntry = (index: number): React.ReactNode => {
-    const entry = stack[index];
-    if (!entry) return null;
+  const renderEntry = (entry: Entry, index: number): React.ReactNode => {
     const props = {
       nested: index > 0,
       onClose: () => setStack(previous => {
         const position = previous.findIndex(item => item.key === entry.key);
         return position < 0 ? previous : previous.slice(0, position);
       }),
-      children: renderEntry(index + 1),
     };
     return entry.type === 'church'
       ? <ChurchDetailPopup key={entry.key} churchId={entry.churchId} {...props} />
       : <PastorDetailPopup key={entry.key} pastor={entry.pastor} {...props} />;
   };
-  return <DetailPopupContext.Provider value={value}>{children}{renderEntry(0)}</DetailPopupContext.Provider>;
+  return <DetailPopupContext.Provider value={value}>{children}{stack.map(renderEntry)}</DetailPopupContext.Provider>;
 }

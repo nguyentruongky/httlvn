@@ -1,3 +1,4 @@
+import { EditRequestsPage } from "./pages/EditRequestsPage";
 import {
   createRootRoute,
   createRoute,
@@ -90,7 +91,10 @@ const bibleOverviewRoute = createRoute({
   },
 });
 
+const editRequestsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/admin/edit-requests", component: EditRequestsPage });
+
 const routeTree = rootRoute.addChildren([
+  editRequestsRoute,
   calendarRoute,
   dashboardRoute,
   churchesRoute,

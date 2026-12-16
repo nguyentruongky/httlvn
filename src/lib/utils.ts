@@ -57,7 +57,7 @@ export function matchesPrefix(
 
 export function displayChurchName(form: string | null | undefined, name: string): string {
   const f = (form || '').trim().toLowerCase();
-  const cleanName = normalizeChurchName(name);
+  const cleanName = normalizeChurchName(name.trim().replace(/^church\s+/i, ''));
   const capitalized = capitalize(cleanName);
   if (f.includes('chi hội')) {
     const orgPrefixes = ['ủy ban', 'ban ', 'viện ', 'hội ', 'phòng ', 'trung tâm '];
@@ -65,6 +65,7 @@ export function displayChurchName(form: string | null | undefined, name: string)
     if (!startsWithOrgPrefix) return `Hội Thánh ${capitalized}`;
     return capitalized;
   }
+  if (f.includes('hội thánh')) return `Hội Thánh ${capitalized}`;
   if (f.includes('hội nhánh')) return `Hội nhánh ${capitalized}`;
   if (f.includes('điểm nhóm')) return `Điểm nhóm ${capitalized}`;
   return capitalized;

@@ -151,7 +151,7 @@ export const pastorRoute = new Hono()
           role: ch.pastorRole ?? "Quản nhiệm",
           memberCount: ch.memberCount,
           source: "db" as const,
-          isInHcm: ch.isInHcm,
+          isInHcm: Boolean(ch.province),
         };
         if (existing) {
           existing.assignments.push(assignment);
@@ -245,7 +245,7 @@ export const pastorRoute = new Hono()
         select 1 from pastoral_assignments pa
         join churches ch on pa.church_id = ch.id
         where pa.pastor_id = ${pastors.id}
-        and ch.province = 'TP. HCM'
+        and ch.province ILIKE 'TP%HCM%'
       ) then 0 else 1 end`,
         sql`split_part(trim(${pastors.fullName}), ' ', array_length(string_to_array(trim(${pastors.fullName}), ' '), 1))`,
         sql`${pastors.id}`,
@@ -347,7 +347,7 @@ export const pastorRoute = new Hono()
             role: a.role,
             memberCount: ch?.memberCount ?? 0,
             source: "db" as const,
-            isInHcm: ch?.isInHcm ?? false,
+            isInHcm: Boolean(ch?.province),
             isOtherWork: false,
           };
         });
@@ -735,3 +735,8 @@ export const pastorRoute = new Hono()
       pastors: relatedPastors,
     });
   });
+
+export function clearPastorDetailCache(id?: number) {
+  if (id === undefined) pastorDetailCache.clear();
+  else pastorDetailCache.delete(id);
+}

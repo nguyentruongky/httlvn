@@ -17,6 +17,7 @@ interface JWTPayload {
 }
 
 export function signToken(payload: JWTPayload): Promise<string> {
+  if (process.env.NODE_ENV === 'production' && JWT_SECRET === 'change-me-in-production') throw new Error('ADMIN_JWT_SECRET must be configured');
   return new SignJWT(payload as unknown as Record<string, unknown>)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -25,6 +26,7 @@ export function signToken(payload: JWTPayload): Promise<string> {
 }
 
 export async function verifyToken(token: string): Promise<JWTPayload | null> {
+  if (process.env.NODE_ENV === 'production' && JWT_SECRET === 'change-me-in-production') return null;
   try {
     const { payload } = await jwtVerify(
       token,

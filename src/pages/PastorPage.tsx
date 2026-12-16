@@ -366,6 +366,7 @@ export function PastorPage({
         )}
         {/* Pastor Detail Sheet */}
         <ResponsiveSheet
+          showCloseButton={false}
           nested={nested}
           titleClassName="line-clamp-2"
           open={Boolean(selectedPerson)}

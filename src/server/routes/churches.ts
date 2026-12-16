@@ -36,11 +36,19 @@ const updateChurchSchema = z.object({
   newWard: z.string().max(80).optional(),
   foundedYear: z.coerce.number().int().min(1900).max(2030).nullable().optional(),
   name: z.string().min(2).max(120).optional(),
-  shortName: z.string().min(2).max(120).optional(),
   note: z.string().max(500).nullable().optional(),
 });
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
+const REGION_CODE_ALIASES: Record<string, string> = {
+  KV1: 'I', KV2: 'II', KV3: 'III', KV4: 'IV', KV5: 'V', KV6: 'VI',
+};
+const canonicalRegionCode = (code: string | null | undefined) =>
+  code ? REGION_CODE_ALIASES[code] ?? code : 'I';
+
+function normalizeProvince(value: string | null | undefined): string {
+  return (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+}
 
 const assignmentSchema = z.object({
   pastorId: z.coerce.number().int().positive(),
@@ -82,23 +90,23 @@ export const churchesRoute = new Hono()
     return c.json({
       church: {
         id: church.id,
-        stt: church.stt,
-        code: church.code,
+        stt: church.id,
+        code: `CH-${String(church.id).padStart(3, '0')}`,
         form: church.form,
         legalType: church.legalType,
         autonomy: church.autonomy,
         name: church.name,
-        shortName: church.shortName,
-        parentChurchId: church.parentChurchId,
-        parentChurchName: church.parentChurchName,
-        regionCode: reg?.code ?? 'I',
+        shortName: church.name,
+        parentChurchId: null,
+        parentChurchName: null,
+        regionCode: canonicalRegionCode(reg?.code),
         regionName: reg?.name ?? 'Khu vực I',
         foundedYear: church.foundedYear,
-        oldWard: church.oldWard,
-        oldAddress: church.oldAddress,
+        oldWard: null,
+        oldAddress: null,
         newAddress: church.newAddress,
         newWard: church.newWard,
-        isInHcm: church.isInHcm,
+        isInHcm: Boolean(church.province),
         memberCount: church.memberCount,
         regularAttendanceCount: church.regularAttendanceCount,
         note: church.note,
@@ -149,7 +157,7 @@ export const churchesRoute = new Hono()
     const region = c.req.query('region') || 'ALL';
     const form = c.req.query('form') || 'ALL';
     const legalType = c.req.query('legalType') || 'ALL';
-    const province = c.req.query('province') || 'TP. HCM';
+    const province = c.req.query('province') || 'ALL';
     const q = (c.req.query('q') || '').trim().toLowerCase();
     const page = Math.max(Number(c.req.query('page')) || 1, 1);
     const limit = Math.max(Number(c.req.query('limit')) || 20, 1);
@@ -180,12 +188,7 @@ export const churchesRoute = new Hono()
       // Attach affiliated sub-congregations count for Chi hội
       const childCountMap = new Map<number, number>();
       for (const item of memoryStore.churches) {
-        if (item.parentChurchId) {
-          childCountMap.set(
-            item.parentChurchId,
-            (childCountMap.get(item.parentChurchId) ?? 0) + 1
-          );
-        }
+        if (item.parentChurchId) childCountMap.set(item.parentChurchId, (childCountMap.get(item.parentChurchId) ?? 0) + 1);
       }
 
       const enriched = list.map((item) => ({
@@ -246,13 +249,8 @@ export const churchesRoute = new Hono()
     }
 
     const childCountMap = new Map<number, number>();
-    for (const item of allChurches) {
-      if (item.parentChurchId) {
-        childCountMap.set(
-          item.parentChurchId,
-          (childCountMap.get(item.parentChurchId) ?? 0) + 1
-        );
-      }
+    for (const branch of allBranches) {
+      childCountMap.set(branch.parentChurchId, (childCountMap.get(branch.parentChurchId) ?? 0) + 1);
     }
 
     let list = allChurches.map((item) => {
@@ -263,24 +261,24 @@ export const churchesRoute = new Hono()
 
       return {
         id: item.id,
-        stt: item.stt,
-        code: item.code,
+        stt: item.id,
+        code: `CH-${String(item.id).padStart(3, '0')}`,
         form: item.form,
         legalType: item.legalType,
         autonomy: item.autonomy,
         name: item.name,
-        shortName: item.shortName,
-        parentChurchId: item.parentChurchId,
+        shortName: item.name,
+        parentChurchId: allBranches.find((branch) => branch.childChurchId === item.id)?.parentChurchId ?? null,
         parentChurchName: parentName,
         regionCode: reg?.code ?? 'I',
         regionName: reg?.name ?? 'Khu vực I',
         foundedYear: item.foundedYear,
-        oldWard: item.oldWard,
-        oldAddress: item.oldAddress,
+        oldWard: null,
+        oldAddress: null,
         newAddress: item.newAddress,
         newWard: item.newWard,
         province: item.province,
-        isInHcm: item.isInHcm,
+        isInHcm: Boolean(item.province),
         memberCount: item.memberCount,
         regularAttendanceCount: item.regularAttendanceCount,
         note: item.note,
@@ -295,8 +293,12 @@ export const churchesRoute = new Hono()
       };
     });
 
-    if (province && province !== 'ALL') list = list.filter((x) => x.province === province);
-    if (region !== 'ALL') list = list.filter((x) => x.regionCode === region);
+    if (province && province !== 'ALL') list = list.filter((x) => normalizeProvince(x.province) === normalizeProvince(province));
+    if (region !== 'ALL') list = list.filter((x) => {
+      const church = allChurches.find((item) => item.id === x.id);
+      const storedRegion = church ? regionMap.get(church.regionId)?.code : x.regionCode;
+      return canonicalRegionCode(storedRegion ?? x.regionCode) === canonicalRegionCode(region);
+    });
     if (form !== 'ALL') list = list.filter((x) => x.form === form);
     if (legalType !== 'ALL') list = list.filter((x) => x.legalType === legalType);
     if (q) {
@@ -320,10 +322,8 @@ export const churchesRoute = new Hono()
   })
   .post('/', requireAdmin(), zValidator('json', createChurchSchema), async (c) => {
     const body = c.req.valid('json');
-    const prefix =
-      body.form === 'Chi hội' ? 'CH' : body.form === 'Hội nhánh' ? 'HN' : 'DN';
-
     if (!db) {
+      const prefix = body.form === 'Chi hội' ? 'CH' : body.form === 'Hội nhánh' ? 'HN' : 'DN';
       const nextStt = memoryStore.nextChurchId++;
       const created = {
         id: nextStt,
@@ -362,23 +362,15 @@ export const churchesRoute = new Hono()
       .from(regions)
       .where(eq(regions.code, body.regionCode));
 
-    const allExisting = await db.select({ stt: churches.stt }).from(churches);
-    const maxStt = allExisting.reduce((m, r) => Math.max(m, r.stt), 0) + 1;
-
     const [created] = await db
       .insert(churches)
       .values({
-        stt: maxStt,
-        code: `${prefix}-${String(maxStt).padStart(3, '0')}`,
         form: body.form,
         legalType: body.legalType,
         autonomy: body.form === 'Chi hội' ? (body.autonomy ?? 'Tự dưỡng') : null,
         name: body.name.toUpperCase(),
-        shortName: body.name.toUpperCase(),
-        parentChurchName: body.parentChurchName || null,
         regionId: reg?.id ?? 1,
         foundedYear: body.foundedYear ?? 2026,
-        oldAddress: body.oldAddress || null,
         newAddress: body.newAddress,
         newWard: body.newWard,
         memberCount: body.memberCount,

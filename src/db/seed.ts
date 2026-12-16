@@ -312,7 +312,7 @@ async function seed() {
       role: "admin",
     });
     console.log(
-      `✅ Seeded admin user: ${adminEmail} (password: ${adminPassword})`,
+      `✅ Seeded admin user: ${adminEmail}`,
     );
   } else {
     console.log(`ℹ️  Admin user already exists: ${adminEmail}`);

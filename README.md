@@ -38,3 +38,42 @@ bun run db:push
 bun run db:seed
 ```
 The idempotent seed script (`src/db/seed.ts`) parses `src/db/seed-data.json` (all 172 records from your CSV) and populates `regions`, `governance_levels`, `pastors`, `churches` (with parent-child `Chi Hội` hierarchy), `pastoral_assignments`, and `departments`.
+
+### Church and pastor edit requests
+
+Visitors can select **Đề nghị chỉnh sửa** in church and pastor details. Requests
+are stored in `edit_requests`; the published record changes only after an admin
+approves it. Sign in through `/login`, then open **Duyệt chỉnh sửa** at
+`/admin/edit-requests`. The review screen filters pending, approved and rejected requests with 20 requests
+per page, original and proposed values, reviewer history, and approval or rejection actions. Conflicting changes must
+be rejected and submitted again using current information.
+
+Sender name, email and reason are optional; a request can contain only the changes
+(such as removing a church pastor assignment). Approval applies scalar
+fields, appends pastor ministry histories, and adds or updates church pastor
+assignments in the same transaction as the review record. Existing assignment notes
+and ministry histories are preserved. Pastor request forms prefill current workplaces
+and ongoing history dates. Unchanged rows are omitted; edits to an existing history
+update that history after approval, with conflict checks, instead of duplicating it. New history entries use the pastor’s title;
+“Nay” means an ongoing assignment. Assignment requests require a unique
+existing pastor name; ambiguous names are rejected. Concurrent or stale reviews
+cannot partially update records. Rejected requests never change published data.
+Church edit forms prefill current pastors and roles; unchanged rows are omitted
+from the request. Role dropdowns offer Quản nhiệm, Kiêm nhiệm, Đặc trách and Phụ tá.
+Existing pastor IDs identify prefilled records, including pastors with duplicate names.
+Edit requests exclude church name, form, legal status, autonomy, addresses, ward, province,
+notes, assignment action and appointment notes from both the form and API payload.
+
+Before enabling this feature:
+
+- Apply `drizzle/0008_edit_requests.sql` through your database migration process.
+- Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASS`.
+- Sender defaults to `SMTP_USER`; optionally set `SMTP_FROM` or `EDIT_REQUEST_EMAIL_FROM`.
+- Notifications use SMTP directly. `EMAIL_DELIVERY_MODE=file` does not divert them to files.
+- Optionally set `APP_URL` for approval links (otherwise the request origin is used), and configure `ADMIN_JWT_SECRET`.
+
+SMTP acceptance determines `notificationSent`; this does not confirm inbox delivery.
+Notification emails go to `nguyentruongky33@gmail.com`. Email failures do not
+remove submitted requests. The confirmation reports the failure, and an admin
+can use **Gửi lại thông báo** in the review screen after fixing configuration.
+No email is sent by merely applying the migration or starting the app.

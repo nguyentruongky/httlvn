@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { setToken, setUser, removeToken } from "@/lib/auth";
+import { getToken, setToken, setUser, removeToken } from "@/lib/auth";
 import { LogIn, LogOut, ShieldCheck, ArrowLeft } from "lucide-react";
 import { Input, Label } from "@/components/ui/form";
 
@@ -12,6 +12,38 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [user, setCurrentUser] = useState<{ id: number; email: string; role: string } | null>(null);
+  const [checkingSession, setCheckingSession] = useState(Boolean(getToken()));
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) {
+      removeToken();
+      setCheckingSession(false);
+      return;
+    }
+    const controller = new AbortController();
+    fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    }).then(async response => {
+      if (response.ok) {
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setUser(data.user);
+          setCurrentUser(data.user);
+        }
+      } else if (!controller.signal.aborted && (response.status === 401 || response.status === 403)) {
+        removeToken();
+        setCurrentUser(null);
+      }
+    }).catch(() => {
+      // Leave the login form available if session validation cannot connect.
+    }).finally(() => {
+      if (!controller.signal.aborted) setCheckingSession(false);
+    });
+    return () => controller.abort();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,7 +51,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       const res = await api.api.auth.login.$post({
-        json: { email, password },
+        json: { email: email.trim().toLowerCase(), password },
       });
       if (!res.ok) {
         const err = (await res.json()) as { error: string };
@@ -30,9 +62,11 @@ export function LoginPage() {
       const data = await res.json();
       setToken(data.token);
       setUser(data.user);
+      setCurrentUser(data.user);
       navigate({ to: "/" });
     } catch {
       setError("Unable to connect to the server.");
+    } finally {
       setLoading(false);
     }
   };
@@ -44,10 +78,14 @@ export function LoginPage() {
       // ignore
     }
     removeToken();
+    setCurrentUser(null);
+    setError("");
     navigate({ to: "/login" });
   };
 
-  const user = JSON.parse(localStorage.getItem("htkv_admin_user") || "null");
+  if (checkingSession) {
+    return <div role="status" className="p-6 text-center text-sm text-slate-500">Đang kiểm tra đăng nhập…</div>;
+  }
 
   if (user) {
     return (

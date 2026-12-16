@@ -1,5 +1,7 @@
+import type { Changes } from "../shared/edit-requests";
 import {
   pgTable,
+  jsonb,
   serial,
   text,
   integer,
@@ -326,3 +328,20 @@ export const users = pgTable("users", {
     .notNull()
     .defaultNow(),
 });
+
+export const editRequests = pgTable("edit_requests", {
+  id: serial("id").primaryKey(),
+  targetType: text("target_type").notNull(),
+  targetId: integer("target_id").notNull(),
+  targetName: text("target_name").notNull(),
+  requesterName: text("requester_name").notNull(),
+  requesterEmail: text("requester_email").notNull(),
+  reason: text("reason").notNull(),
+  changes: jsonb("changes").$type<Changes>().notNull(),
+  previousValues: jsonb("previous_values").$type<Changes>().notNull(),
+  status: text("status").notNull().default("pending"),
+  notificationSentAt: timestamp("notification_sent_at", { withTimezone: true }),
+  reviewedBy: integer("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({ statusIdx: index("edit_requests_status_idx").on(table.status) }));

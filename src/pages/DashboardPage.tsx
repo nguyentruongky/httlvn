@@ -17,7 +17,7 @@ import {
 import { api } from "@/lib/api";
 import { Card, CardStat } from "@/components/ui/card";
 
-const DASHBOARD_CACHE_KEY = "httlvn:dashboard:v1";
+const DASHBOARD_CACHE_KEY = "httlvn:dashboard:v3";
 
 function readDashboardCache() {
   if (typeof window === "undefined") return undefined;
@@ -67,8 +67,7 @@ export function DashboardPage() {
             Tổng quan Hội Thánh khu vực TP.HCM
           </h1>
           <p className="text-sm text-slate-500 mt-1 leading-snug">
-            Thống kê hợp nhất sau sáp nhập địa giới hành chính 2026 (Khu vực I –
-            VI)
+            Thống kê các Hội Thánh thuộc khu vực I–VI, bao gồm cơ sở tại Đồng Nai và Tây Ninh
           </p>
         </div>
       </div>
@@ -97,7 +96,9 @@ export function DashboardPage() {
           <p className="mt-2.5 text-xl font-bold text-slate-900 leading-tight">
             {isLoading
               ? "—"
-              : (summary?.totalMembers ?? 0).toLocaleString("vi-VN")}
+              : summary?.totalMembers
+                ? summary.totalMembers.toLocaleString("vi-VN")
+                : "Chưa có dữ liệu"}
           </p>
           <p className="mt-1 text-base text-emerald-700 font-medium leading-snug">
             Theo danh sách kiểm kê 2026
@@ -112,7 +113,9 @@ export function DashboardPage() {
           <p className="mt-2.5 text-xl font-bold text-slate-900 leading-tight">
             {isLoading
               ? "—"
-              : `${summary?.tuLapCount ?? 0} / ${summary?.tuDuongCount ?? 0}`}
+              : summary?.tuLapCount || summary?.tuDuongCount
+                ? `${summary.tuLapCount} / ${summary.tuDuongCount}`
+                : "Chưa có dữ liệu"}
           </p>
           <p className="mt-1 text-base text-slate-500 leading-snug">
             {summary?.chinhThucCount ?? 0} Chính thức ·{" "}
@@ -129,8 +132,7 @@ export function DashboardPage() {
             {isLoading ? "—" : `${summary?.totalPastors ?? 0}`}
           </p>
           <p className="mt-1 text-base text-slate-500 leading-snug">
-            {summary?.totalDepartments ?? 8} Mục sư trí sự và quả phụ Mục
-            sư/Truyền đạo
+            Giáo phẩm được phân công tại các Hội Thánh trong khu vực
           </p>
         </Card>
       </div>
@@ -213,7 +215,7 @@ export function DashboardPage() {
                 </div>
                 <div className="border-l border-slate-100">
                   <p className="text-base font-bold text-indigo-600 leading-none">
-                    {reg.memberCount.toLocaleString("vi-VN")}
+                    {reg.memberCount ? reg.memberCount.toLocaleString("vi-VN") : "—"}
                   </p>
                   <p className="mt-1.5 text-xs text-slate-500 leading-none">
                     Tín hữu

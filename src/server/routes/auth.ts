@@ -3,11 +3,11 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { db } from '../../db';
 import { users } from '../../db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { signToken, verifyToken } from '../middleware/auth';
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
 });
 
@@ -19,11 +19,12 @@ export const authRoute = new Hono()
 
     const { email, password } = c.req.valid('json');
 
-    const [user] = await db
+    const matches = await db
       .select({ id: users.id, email: users.email, passwordHash: users.passwordHash, role: users.role })
       .from(users)
-      .where(eq(users.email, email));
+      .where(sql`lower(trim(${users.email})) = ${email}`).limit(2);
 
+    const user = matches.length === 1 ? matches[0] : undefined;
     if (!user) {
       return c.json({ error: 'Invalid email or password' }, 401);
     }

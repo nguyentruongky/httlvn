@@ -1,6 +1,8 @@
+import { getUser } from "@/lib/auth";
+import { EditRequestForm } from "@/components/details/EditRequestForm";
 import React from "react";
 import { ChurchEditDetailsForm } from "@/components/churches/ChurchEditDetailsForm";
-import { Calendar, MapPin, Phone, User, Users, X } from "lucide-react";
+import { Calendar, MapPin, Phone, Search, User, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +13,7 @@ export function ChurchDetailSheet(props: any) {
   const { openPastor, regionFilter, formFilter, search, selectedChurch, setSelectedChurch, churchPastors, detailLoading, pastorsLoading, detailError, pastorsError, isEditing, setIsEditing, availablePastors, pastorSearch, setPastorSearch, newPastorRole, editingPastor, setEditingPastor, roleSelectionFor, setRoleSelectionFor, editOldAddress, setEditOldAddress, editNewAddress, setEditNewAddress, editNewWard, setEditNewWard, editFoundedYear, setEditFoundedYear, editNote, setEditNote, editMemberCount, setEditMemberCount, editRegularAttendance, setEditRegularAttendance, editLegalType, setEditLegalType, editAutonomy, setEditAutonomy, editForm, editRegionCode, setEditRegionCode, name, form, legalType, autonomy, newAddress, pastorName, pastorRole, pastorPhone, memberCount, navigate, churchIdParam, addPastorMutation, removePastorMutation, data, isPending, updateChurchDetailsMutation, handleSaveChurch, onPopupClose, nested, children } = props;
   return (
     <ResponsiveSheet
+      showCloseButton={false}
       nested={nested}
       open={Boolean(churchIdParam || selectedChurch)}
       onOpenChange={(open) => {
@@ -107,6 +110,7 @@ export function ChurchDetailSheet(props: any) {
           {!isEditing ? (
             /* ============ VIEW MODE ============ */
             <>
+              {!detailLoading && !detailError && !pastorsLoading && !pastorsError && <EditRequestForm initialPastors={churchPastors} headerAction key={selectedChurch.id} targetType="church" targetId={selectedChurch.id} values={selectedChurch} />}
               <div className="flex flex-wrap gap-2">
                 {selectedChurch.legalType !== "Cơ quan" && (
                   <Badge variant="default" className="px-3 py-1.5">
@@ -186,11 +190,12 @@ export function ChurchDetailSheet(props: any) {
                       <Calendar className="h-4 w-4 text-slate-400" />
                       <input
                         type="number"
-                        disabled={detailLoading || detailError}
+                        disabled={detailLoading || detailError || getUser()?.role !== "admin"}
                         value={editFoundedYear ?? ""}
                         placeholder="-"
                         onChange={(e) => setEditFoundedYear(e.target.value)}
                         onBlur={() => {
+                          if (getUser()?.role !== "admin") return;
                           updateChurchDetailsMutation.mutate({
                             id: selectedChurch!.id,
                             data: {
@@ -212,11 +217,12 @@ export function ChurchDetailSheet(props: any) {
                       <Users className="h-4 w-4 text-slate-400" />
                       <input
                         type="number"
-                        disabled={detailLoading || detailError}
+                        disabled={detailLoading || detailError || getUser()?.role !== "admin"}
                         value={editMemberCount ?? ""}
                         placeholder="-"
                         onChange={(e) => setEditMemberCount(e.target.value)}
                         onBlur={() => {
+                          if (getUser()?.role !== "admin") return;
                           updateChurchDetailsMutation.mutate({
                             id: selectedChurch!.id,
                             data: {
@@ -238,13 +244,14 @@ export function ChurchDetailSheet(props: any) {
                       <Calendar className="h-4 w-4 text-slate-400" />
                       <input
                         type="number"
-                        disabled={detailLoading || detailError}
+                        disabled={detailLoading || detailError || getUser()?.role !== "admin"}
                         value={editRegularAttendance ?? ""}
                         placeholder="-"
                         onChange={(e) =>
                           setEditRegularAttendance(e.target.value)
                         }
                         onBlur={() => {
+                          if (getUser()?.role !== "admin") return;
                           updateChurchDetailsMutation.mutate({
                             id: selectedChurch!.id,
                             data: {

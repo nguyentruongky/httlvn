@@ -24,6 +24,7 @@ const navItems = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const user = getUser();
+  const visibleNavItems = user?.role === "admin" ? [...navItems, { to: "/admin/edit-requests" as const, label: "Duyệt chỉnh sửa", icon: ShieldCheck }] : navItems;
 
   // Login page renders without the app shell layout
   if (pathname === "/login") {
@@ -56,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 space-y-1.5">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.to;
             return (
@@ -110,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Fixed Bottom Tab Bar */}
       <nav className="fixed bottom-0 inset-x-0 z-30 flex md:hidden items-center justify-around border-t border-slate-200/80 bg-white/95 backdrop-blur-md h-16 pb-safe">
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.to;
           return (

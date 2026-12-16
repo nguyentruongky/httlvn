@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { matchesPrefix } from "@/lib/utils";
 import type { ChurchItem } from "@/pages/ChurchesPage";
 
-const CACHE_PREFIX = "httlvn:churches:first-page:v1:";
+const CACHE_PREFIX = "httlvn:churches:first-page:v2:";
 
 type ChurchPage = {
   churches: ChurchItem[];
