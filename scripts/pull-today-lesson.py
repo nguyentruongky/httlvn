@@ -22,7 +22,7 @@ from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-# Provide your PostgreSQL connection string here (or override via --database-url / PRODUCTION_DATABASE_URL).
+# Provide your PostgreSQL connection string here (or override via --database-url / DATABASE_URL).
 DATABASE_URL = ""
 
 LIST_URL = "https://httlvn.org/hoc-biet-chua-moi-ngay"
@@ -128,6 +128,9 @@ READING_PLAN_RE = re.compile(
     r"(?:^|\n|\s*)Đọc\s+Kinh\s+Thánh\s+trong\s+ba\s+năm\s*:.*?(?=\n|$)",
     re.IGNORECASE,
 )
+
+# Join adjacent split inline tags (e.g., </em>\n<em>) that split words across tags
+SPLIT_INLINE_TAGS_RE = re.compile(r"</(em|i|b|strong|span)>\s*<\1\b[^>]*>", re.IGNORECASE)
 
 # Formatting patterns for punctuation and bracket spacing
 SPACE_BEFORE_PUNCT_RE = re.compile(r"\s+([)\]}.,;:!?…])")
@@ -267,14 +270,14 @@ class LessonParser(HTMLParser):
             return
 
         if self.in_heading == t:
-            text = _clean_space(" ".join(self.current_heading_parts))
+            text = _clean_space("".join(self.current_heading_parts))
             if text:
                 self.headings[t].append(text)
             self.in_heading = None
             self.current_heading_parts = []
 
         if t == "p" and self.in_p:
-            text = _clean_space(" ".join(self.current_p_parts))
+            text = _clean_space("".join(self.current_p_parts))
             if text:
                 self.paragraphs.append(text)
             self.in_p = False
@@ -488,6 +491,7 @@ def matches_target_date(url: str, label: str, target_key: str) -> bool:
 
 def parse_lesson(url: str, target_key: str) -> dict[str, Any] | None:
     html = fetch_html(url, timeout=20)
+    html = SPLIT_INLINE_TAGS_RE.sub(r"<\1>", html)
     parser = LessonParser()
     parser.feed(html)
 
@@ -728,8 +732,7 @@ def resolve_database_url(cli_url: str | None) -> str:
         (cli_url or "").strip()
         or DATABASE_URL.strip()
         or (
-            __import__("os").environ.get("PRODUCTION_DATABASE_URL")
-            or __import__("os").environ.get("DATABASE_URL")
+            __import__("os").environ.get("DATABASE_URL")
             or ""
         ).strip()
     )
