@@ -1,7 +1,7 @@
 import { Building2, Church, Phone } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import type { PastorItem } from "@/pages/PastorPage";
-import { displayChurchName, displayPastorName } from "@/lib/utils";
+import { displayChurchName, displayPastorName, displayRegionCode } from "@/lib/utils";
 
 export function PastorListCard({
   pastor,
@@ -81,7 +81,7 @@ export function PastorListCard({
                               )
                             : assignment.churchName}
                           {assignment.source === "db" && !isOrg
-                            ? ` (KV ${assignment.regionCode})`
+                            ? ` (${displayRegionCode(assignment.regionCode)})`
                             : ""}
                         </span>
                       </>

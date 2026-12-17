@@ -5,6 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function displayRegionCode(code: string | null | undefined): string {
+  const value = code?.trim().replace(/^(?:KV\s*)+/i, '').trim();
+  return value && value !== '—' ? `KV${value}` : '—';
+}
+
 export function normalizeSearch(value: string): string {
   return value
     .toLowerCase()

@@ -1,6 +1,6 @@
 import { GitBranch, MapPin, Phone, User, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { displayChurchName, displayPastorName, capitalize } from "@/lib/utils";
+import { displayChurchName, displayPastorName, displayRegionCode, capitalize } from "@/lib/utils";
 
 export type ChurchListItem = {
   id: number;
@@ -54,7 +54,7 @@ export function ChurchListCard({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="default" className="px-2 font-mono">
-              KV {church.regionCode}
+              {displayRegionCode(church.regionCode)}
             </Badge>
             <Badge variant={formBadgeVariant(church.form)}>{church.form}</Badge>
             <Badge variant={legalTypeBadgeVariant(church.legalType)}>

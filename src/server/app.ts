@@ -18,6 +18,14 @@ app.use("*", logger());
 
 app.onError((err, c) => {
   console.error("[API Error]", err);
+  let cause: unknown = err;
+  for (let depth = 0; depth < 5 && cause instanceof Error; depth++) {
+    if (/EMAXCONNSESSION|max clients reached|too many clients/i.test(cause.message)) {
+      c.header("Retry-After", "5");
+      return c.json({ error: "Kết nối dữ liệu đang bận. Vui lòng thử lại sau vài giây." }, 503);
+    }
+    cause = (cause as Error & { cause?: unknown }).cause;
+  }
   return c.json({ error: err instanceof HTTPException ? err.message : "Không thể xử lý yêu cầu. Vui lòng thử lại sau." }, err instanceof HTTPException ? err.status : 500);
 });
 
