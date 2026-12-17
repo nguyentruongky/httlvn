@@ -61,7 +61,7 @@ fi
 if ! grep -Eq '^[[:space:]]*(export[[:space:]]+)?PRODUCTION_DATABASE_URL[[:space:]]*=' "$ENV_FILE"; then
     cat << 'EOF' >> "$ENV_FILE"
 
-# Production destination for bun run db:seed-prod
+# Production database for scripts/pull-today-lesson.py
 PRODUCTION_DATABASE_URL=""
 EOF
     echo "📝 Added PRODUCTION_DATABASE_URL. Set its production connection URL before seeding."

@@ -129,6 +129,24 @@ READING_PLAN_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Formatting patterns for punctuation and bracket spacing
+SPACE_BEFORE_PUNCT_RE = re.compile(r"\s+([)\]}.,;:!?…])")
+SPACE_AFTER_OPEN_BRACKET_RE = re.compile(r"([(\[{])\s+")
+SPACE_BEFORE_CLOSING_QUOTE_RE = re.compile(r"\s+([”’])")
+SPACE_AFTER_OPENING_QUOTE_RE = re.compile(r"([“‘])\s+")
+
+
+def format_text(text: str) -> str:
+    """Fix stray spaces before punctuation/closing brackets and after opening brackets/quotes."""
+    if not text:
+        return ""
+    cleaned = re.sub(r"[ \t]+", " ", text)
+    cleaned = SPACE_BEFORE_PUNCT_RE.sub(r"\1", cleaned)
+    cleaned = SPACE_AFTER_OPEN_BRACKET_RE.sub(r"\1", cleaned)
+    cleaned = SPACE_BEFORE_CLOSING_QUOTE_RE.sub(r"\1", cleaned)
+    cleaned = SPACE_AFTER_OPENING_QUOTE_RE.sub(r"\1", cleaned)
+    return cleaned.strip()
+
 
 def get_target_date(override_iso: str | None = None) -> date:
     raw = override_iso or TARGET_DATE_ISO
@@ -143,7 +161,7 @@ def _to_yyyymmdd(dd: str, mm: str, yyyy: str) -> str:
 
 
 def _clean_space(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip()
+    return format_text(re.sub(r"\s+", " ", text).strip())
 
 
 def fetch_html(url: str, timeout: int = 20) -> str:
@@ -394,7 +412,7 @@ def split_lesson_fields(blocks: list[str]) -> dict[str, str]:
         idx += 1
 
     if idx < len(body_blocks) and _is_memorized_verse(body_blocks[idx]):
-        memorized_verse = body_blocks[idx]
+        memorized_verse = format_text(body_blocks[idx])
         idx += 1
 
     questions = ""
@@ -402,9 +420,9 @@ def split_lesson_fields(blocks: list[str]) -> dict[str, str]:
 
     for b in body_blocks[idx:]:
         if QUESTION_PREFIX_RE.match(b) and not questions:
-            questions = QUESTION_PREFIX_RE.sub("", b).strip()
+            questions = format_text(QUESTION_PREFIX_RE.sub("", b))
         else:
-            content_parts.append(b)
+            content_parts.append(format_text(b))
 
     return {
         "bible_reference": bible_reference,

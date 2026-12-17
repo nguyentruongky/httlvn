@@ -1,7 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "bunVersion": "1.x",
+  "functions": {
+    "api/cron_pull_today_lesson.py": {
+      "maxDuration": 300
+    }
+  },
+  "crons": [
+    { "path": "/api/cron/pull-today-lesson", "schedule": "0 23 * * *" }
+  ],
   "rewrites": [
+    { "source": "/api/cron/pull-today-lesson", "destination": "/api/cron_pull_today_lesson" },
     { "source": "/api/(.*)", "destination": "/api/[[...route]]" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]

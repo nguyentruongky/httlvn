@@ -39,6 +39,30 @@ bun run db:seed
 ```
 The idempotent seed script (`src/db/seed.ts`) parses `src/db/seed-data.json` (all 172 records from your CSV) and populates `regions`, `governance_levels`, `pastors`, `churches` (with parent-child `Chi Hội` hierarchy), `pastoral_assignments`, and `departments`.
 
+### Daily Bible lesson import (Vercel Cron)
+
+`vercel.json` schedules `/api/cron/pull-today-lesson` daily at `0 23 * * *`
+(23:00 UTC, or 06:00 the following day in Asia/Ho_Chi_Minh). Vercel Hobby
+may invoke the job anywhere between 06:00 and 06:59; Pro/Enterprise invoke
+within the scheduled minute.
+
+Set these **Production** environment variables in Vercel, then deploy:
+
+- `CRON_SECRET`: a random bearer secret of at least 32 characters.
+- `DATABASE_URL`: the application database containing `public.bible_lessons`.
+
+The protected Python function reuses `scripts/pull-today-lesson.py` for crawling,
+parsing, validation and Vietnam date selection. It automatically upserts into
+`public.bible_lessons` in one transaction using Psycopg, without review, local
+files or the `psql` executable. Existing IDs are updated on repeated runs.
+The job uses the deployed application's `DATABASE_URL`. The app's separate `lessons` table is
+not the crawler's destination. The expected `bible_lessons` schema must already
+exist; this job does not create tables.
+
+View execution results in Vercel function logs. A missing lesson returns 404;
+a failed crawl or database write returns 500. Vercel Cron does not automatically
+retry failed runs. Cron jobs activate only after a production deployment.
+
 ### Church and pastor edit requests
 
 Visitors can select **Đề nghị chỉnh sửa** in church and pastor details. Requests
