@@ -1,21 +1,11 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import {
-  Church,
-  Users,
-  MapPin,
-  Layers,
-  ArrowUpRight,
-  Database,
-  HardDrive,
-  Shield,
-  Map,
-  UserIcon,
-  UserCog,
-} from "lucide-react";
+import { Church, Users, UserCheck } from "lucide-react";
 import { api } from "@/lib/api";
-import { Card, CardStat } from "@/components/ui/card";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { KpiStatCard } from "@/components/dashboard/KpiStatCard";
+import { LeadershipPanel } from "@/components/dashboard/LeadershipPanel";
+import { RegionStatsSection } from "@/components/dashboard/RegionStatsSection";
 
 const DASHBOARD_CACHE_KEY = "httlvn:dashboard:v4";
 
@@ -54,189 +44,74 @@ export function DashboardPage() {
     }
   }, [data]);
 
+  // Cross-highlight between board members and their zone cards. Hover is
+  // desktop-only; a tap pins a zone on touch devices until the user taps away.
+  const [hoveredZone, setHoveredZone] = useState<number | null>(null);
+  const [pinnedZone, setPinnedZone] = useState<number | null>(null);
+  const activeZone = hoveredZone ?? pinnedZone;
+
+  useEffect(() => {
+    const clearPinnedZone = () => setPinnedZone(null);
+    document.addEventListener("click", clearPinnedZone);
+    return () => document.removeEventListener("click", clearPinnedZone);
+  }, []);
+
+  const toggleZone = (zone: number) =>
+    setPinnedZone((current) => (current === zone ? null : zone));
+
   const summary = data?.summary;
   const regions = data?.regionBreakdown ?? [];
-  const levels = data?.governanceLevels ?? [];
   const leadershipMembers = data?.leadershipMembers ?? [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 leading-tight">
-            Tổng quan Hội Thánh khu vực TP.HCM
-          </h1>
-          <p className="text-sm text-slate-500 mt-1 leading-snug">
-            Thống kê các Hội Thánh thuộc khu vực I–VI, bao gồm cơ sở tại Đồng Nai và Tây Ninh
-          </p>
-        </div>
-      </div>
+    <div className="font-inter space-y-6 sm:space-y-8">
+      <DashboardHeader />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">Tổng cơ sở</span>
-            <Church className="h-4 w-4 text-indigo-600" />
-          </div>
-          <p className="mt-2.5 text-xl font-bold text-slate-900 leading-tight">
-            {isLoading ? "—" : (summary?.totalCongregations ?? 0)}
-          </p>
-          <p className="mt-1 text-base text-slate-500 leading-snug">
-            {summary?.chiHoiCount ?? 0} Chi hội · {summary?.diemNhomCount ?? 0}{" "}
-            Điểm nhóm · {summary?.hoiNhanhCount ?? 0} Hội nhánh
-          </p>
-        </Card>
+      {/* KPI Summary Row */}
+      <section aria-label="Chỉ số tổng quan" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <KpiStatCard
+          label="Tổng cơ sở"
+          icon={<Church className="h-5 w-5" />}
+          value={isLoading ? "—" : (summary?.totalCongregations ?? 0)}
+          description={`${summary?.chiHoiCount ?? 0} Chi hội · ${summary?.diemNhomCount ?? 0} Điểm nhóm · ${summary?.hoiNhanhCount ?? 0} Hội nhánh`}
+        />
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">Tổng số tín hữu</span>
-            <Users className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="mt-2.5 text-xl font-bold text-slate-900 leading-tight">
-            {isLoading
+        <KpiStatCard
+          label="Tổng số tín hữu"
+          icon={<Users className="h-5 w-5" />}
+          iconClassName="bg-emerald-50 text-emerald-600"
+          value={
+            isLoading
               ? "—"
               : summary?.totalMembers
                 ? summary.totalMembers.toLocaleString("vi-VN")
-                : "Chưa có dữ liệu"}
-          </p>
-          <p className="mt-1 text-base text-emerald-700 font-medium leading-snug">
-            Theo danh sách kiểm kê 2026
-          </p>
-        </Card>
+                : "Chưa có dữ liệu"
+          }
+          description="Theo danh sách kiểm kê 2026"
+        />
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">Tự lập / Tự dưỡng</span>
-            <Shield className="h-4 w-4 text-sky-600" />
-          </div>
-          <p className="mt-2.5 text-xl font-bold text-slate-900 leading-tight">
-            {isLoading
-              ? "—"
-              : summary?.tuLapCount || summary?.tuDuongCount
-                ? `${summary.tuLapCount} / ${summary.tuDuongCount}`
-                : "Chưa có dữ liệu"}
-          </p>
-          <p className="mt-1 text-base text-slate-500 leading-snug">
-            {summary?.chinhThucCount ?? 0} Chính thức ·{" "}
-            {summary?.noiBoCount ?? 0} Nội bộ
-          </p>
-        </Card>
+        <KpiStatCard
+          label="Giáo phẩm"
+          icon={<UserCheck className="h-5 w-5" />}
+          iconClassName="bg-amber-50 text-amber-600"
+          value={isLoading ? "—" : `${summary?.totalPastors ?? 0}`}
+          description="được phân công tại các Hội Thánh trong khu vực"
+        />
+      </section>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">Giáo phẩm</span>
-            <UserCog className="h-4 w-4 text-violet-600" />
-          </div>
-          <p className="mt-2.5 text-xl font-bold text-slate-900 leading-tight">
-            {isLoading ? "—" : `${summary?.totalPastors ?? 0}`}
-          </p>
-          <p className="mt-1 text-base text-slate-500 leading-snug">
-            Giáo phẩm được phân công tại các Hội Thánh trong khu vực
-          </p>
-        </Card>
-      </div>
+      <LeadershipPanel
+        members={leadershipMembers}
+        activeZone={activeZone}
+        onHoverZone={setHoveredZone}
+        onToggleZone={toggleZone}
+      />
 
-      {leadershipMembers.length > 0 && (
-        <Card className="p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <UserCog className="h-4 w-4 text-indigo-600" />
-            <h2 className="text-sm font-semibold text-slate-900 leading-tight">
-              Ban Đại diện Tin Lành TP.HCM
-            </h2>
-          </div>
-          <div className="space-y-2">
-            {leadershipMembers.map((member: any) => (
-              <p
-                key={member.id ?? `${member.role}-${member.name}`}
-                className="text-sm leading-snug text-slate-700"
-              >
-                <strong className="font-bold text-slate-900">
-                  {member.role}:
-                </strong>{" "}
-                {member.name}
-                {member.responsibilities && (
-                  <span className="text-slate-500">
-                    {" — "}
-                    {member.responsibilities}
-                  </span>
-                )}
-              </p>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {/* 6 Administrative Zones (Khu vực I - VI) */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900 leading-tight">
-            Thống kê theo khu vực
-          </h2>
-          <Link
-            to="/churches"
-            className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-700"
-          >
-            <span>Danh sách Hội Thánh</span>
-          </Link>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {regions.map((reg) => (
-            <Card
-              key={reg.code}
-              className="flex h-full flex-col p-4 hover:border-indigo-300/60 transition-colors"
-            >
-              <div className="min-h-22">
-                <h3 className="text-sm font-bold text-slate-900 leading-tight">
-                  {reg.name}
-                </h3>
-                <p className="mt-1.5 h-10 overflow-hidden text-sm text-slate-500 leading-5">
-                  {reg.areaDescription}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-3 border-y border-slate-100 py-3 text-center">
-                <div>
-                  <p className="text-base font-bold text-slate-900 leading-none">
-                    {reg.chiHoiCount}
-                  </p>
-                  <p className="mt-1.5 text-xs text-slate-500 leading-none">
-                    Chi hội
-                  </p>
-                </div>
-                <div className="border-l border-slate-100">
-                  <p className="text-base font-bold text-slate-900 leading-none">
-                    {reg.diemNhomCount + reg.hoiNhanhCount}
-                  </p>
-                  <p className="mt-1.5 text-xs text-slate-500 leading-none">
-                    ĐN & HN
-                  </p>
-                </div>
-                <div className="border-l border-slate-100">
-                  <p className="text-base font-bold text-indigo-600 leading-none">
-                    {reg.memberCount ? reg.memberCount.toLocaleString("vi-VN") : "—"}
-                  </p>
-                  <p className="mt-1.5 text-xs text-slate-500 leading-none">
-                    Tín hữu
-                  </p>
-                </div>
-              </div>
-
-              {reg.coordinatorName && (
-                <div className="mt-auto flex items-start gap-2 pt-3">
-                  <UserCog className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  <p className="min-w-0 text-xs leading-snug text-slate-500">
-                    <strong className="font-semibold text-slate-800">
-                      {reg.coordinatorName}
-                    </strong>
-                  </p>
-                </div>
-              )}
-            </Card>
-          ))}
-        </div>
-      </div>
+      <RegionStatsSection
+        regions={regions}
+        activeZone={activeZone}
+        onHoverZone={setHoveredZone}
+        onToggleZone={toggleZone}
+      />
     </div>
   );
 }

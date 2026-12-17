@@ -198,7 +198,7 @@ const leadershipMembers = [
   {
     id: 5,
     role: "Ủy viên",
-    name: "Mục sư Nguyễn Văn Tơ",
+    name: "Mục sư Nguyễn Văn To",
     responsibilities: "Truyền giáo",
     sortOrder: 4,
   },

@@ -93,7 +93,7 @@ const LEADERSHIP_DATA = [
   },
   {
     role: "Ủy viên",
-    name: "Mục sư Nguyễn Văn Tơ",
+    name: "Mục sư Nguyễn Văn To",
     responsibilities: "Truyền giáo",
     sortOrder: 4,
   },
