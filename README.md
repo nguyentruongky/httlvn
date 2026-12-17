@@ -95,6 +95,7 @@ Before enabling this feature:
 - Apply `drizzle/0008_edit_requests.sql` through your database migration process.
 - Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASS`.
 - Sender defaults to `SMTP_USER`; optionally set `SMTP_FROM` or `EDIT_REQUEST_EMAIL_FROM`.
+- Password reset emails use the same SMTP configuration. Set `APP_URL` to the deployed site's public origin so reset links point to the correct site.
 - Notifications use SMTP directly. `EMAIL_DELIVERY_MODE=file` does not divert them to files.
 - Optionally set `APP_URL` for approval links (otherwise the request origin is used), and configure `ADMIN_JWT_SECRET`.
 

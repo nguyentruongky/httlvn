@@ -14,6 +14,7 @@ import { DepartmentsPage } from "./pages/DepartmentsPage";
 import { PastorPage } from "./pages/PastorPage";
 import { LoginPage } from "./pages/LoginPage";
 import { CalendarPage } from "./pages/CalendarPage";
+import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordResetPage";
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -77,6 +78,21 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/forgot-password",
+  component: ForgotPasswordPage,
+});
+
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/reset-password",
+  validateSearch: (search: Record<string, unknown>) => ({
+    token: typeof search.token === 'string' ? search.token : undefined,
+  }),
+  component: ResetPasswordPage,
+});
+
 const calendarRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/calendar",
@@ -105,6 +121,8 @@ const routeTree = rootRoute.addChildren([
   lessonDetailRoute,
   bibleOverviewRoute,
   loginRoute,
+  forgotPasswordRoute,
+  resetPasswordRoute,
 ]);
 
 export const router = createRouter({
