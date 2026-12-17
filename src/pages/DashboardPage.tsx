@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Church, Users, UserCheck } from "lucide-react";
 import { api } from "@/lib/api";
+import { LEADERSHIP_MEMBERS } from "@/shared/leadership";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { KpiStatCard } from "@/components/dashboard/KpiStatCard";
 import { LeadershipPanel } from "@/components/dashboard/LeadershipPanel";
@@ -61,7 +62,7 @@ export function DashboardPage() {
 
   const summary = data?.summary;
   const regions = data?.regionBreakdown ?? [];
-  const leadershipMembers = data?.leadershipMembers ?? [];
+  const leadershipMembers = LEADERSHIP_MEMBERS;
 
   return (
     <div className="font-inter space-y-6 sm:space-y-8">

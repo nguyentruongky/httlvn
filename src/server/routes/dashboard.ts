@@ -8,9 +8,8 @@ import {
   pastors,
   pastoralAssignments,
   departments,
-  leadershipMembers,
 } from "../../db/schema";
-import { memoryStore } from "../memory-store";
+import { LEADERSHIP_MEMBERS } from "../../shared/leadership";
 
 const CANONICAL_REGION_CODES = ["I", "II", "III", "IV", "V", "VI"] as const;
 const canonicalRegionCode = (code: string) => {
@@ -20,63 +19,7 @@ const canonicalRegionCode = (code: string) => {
 };
 
 export const dashboardRoute = new Hono().get("/", async (c) => {
-  if (!db) {
-    const list = memoryStore.churches.filter((church) =>
-      CANONICAL_REGION_CODES.some((code) => code === canonicalRegionCode(church.regionCode)),
-    );
-    const totalMembers = list.reduce((sum, item) => sum + item.memberCount, 0);
-    const chiHoiCount = list.filter((x) => x.form === "Chi hội").length;
-    const diemNhomCount = list.filter((x) => x.form === "Điểm nhóm").length;
-    const hoiNhanhCount = list.filter((x) => x.form === "Hội nhánh").length;
-    const tuLapCount = list.filter((x) => x.autonomy === "Tự lập").length;
-    const tuDuongCount = list.filter((x) => x.autonomy === "Tự dưỡng").length;
-    const chinhThucCount = list.filter(
-      (x) => x.legalType === "Chính thức",
-    ).length;
-    const noiBoCount = list.filter((x) => x.legalType === "Nội bộ").length;
-
-    const uniquePastors = new Set(
-      list.map((x) => x.pastorName?.trim().toLocaleLowerCase("vi"))
-        .filter((name): name is string => Boolean(name)),
-    );
-
-    const regionBreakdown = CANONICAL_REGION_CODES.map((code, index) => {
-      const reg = memoryStore.regions.find((item) => canonicalRegionCode(item.code) === code)
-        ?? { id: index + 1, code, name: `Khu vực ${code}`, areaDescription: "", coordinatorName: null };
-      const regChurches = list.filter((church) => canonicalRegionCode(church.regionCode) === code);
-      return {
-        ...reg,
-        code,
-        totalUnits: regChurches.length,
-        chiHoiCount: regChurches.filter((x) => x.form === "Chi hội").length,
-        diemNhomCount: regChurches.filter((x) => x.form === "Điểm nhóm").length,
-        hoiNhanhCount: regChurches.filter((x) => x.form === "Hội nhánh").length,
-        memberCount: regChurches.reduce((s, x) => s + x.memberCount, 0),
-      };
-    });
-
-    return c.json({
-      mode: "memory" as const,
-      summary: {
-        totalCongregations: list.length,
-        totalMembers,
-        chiHoiCount,
-        diemNhomCount,
-        hoiNhanhCount,
-        tuLapCount,
-        tuDuongCount,
-        chinhThucCount,
-        noiBoCount,
-        totalPastors: uniquePastors.size,
-        totalDepartments: memoryStore.departments.filter((department) =>
-          department.levelScope === "regional" || department.levelScope === "city"
-        ).length,
-      },
-      regionBreakdown,
-      governanceLevels: memoryStore.governanceLevels,
-      leadershipMembers: memoryStore.leadershipMembers,
-    });
-  }
+  if (!db) return c.json({ error: 'Database not available' }, 503);
 
   const [storedChurches, allRegions, allPastors] = await Promise.all([
     db.select({
@@ -131,10 +74,9 @@ export const dashboardRoute = new Hono().get("/", async (c) => {
       };
     });
 
-  const [allLevels, allDepartments, allLeadershipMembers] = await Promise.all([
+  const [allLevels, allDepartments] = await Promise.all([
     db.select().from(governanceLevels).catch(() => []),
     db.select({ id: departments.id }).from(departments).catch(() => []),
-    db.select().from(leadershipMembers).orderBy(leadershipMembers.sortOrder).catch(() => []),
   ]);
 
   return c.json({
@@ -155,6 +97,6 @@ export const dashboardRoute = new Hono().get("/", async (c) => {
     },
     regionBreakdown,
     governanceLevels: allLevels.sort((a, b) => a.tier - b.tier),
-    leadershipMembers: allLeadershipMembers,
+    leadershipMembers: LEADERSHIP_MEMBERS,
   });
 });

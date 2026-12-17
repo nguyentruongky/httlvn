@@ -1,0 +1,66 @@
+// Current city leadership roster. Database records are historical references.
+export const LEADERSHIP_MEMBERS = [
+  {
+    id: 1,
+    role: "Trưởng ban",
+    name: "Mục sư Lê An Khương",
+    responsibilities: null,
+    sortOrder: 0,
+  },
+  {
+    id: 2,
+    role: "Phó Trưởng ban",
+    name: "Mục sư Võ Hoàng Sinh Nhựt",
+    responsibilities: "Trưởng khu vực 1",
+    sortOrder: 1,
+  },
+  {
+    id: 3,
+    role: "Ủy viên",
+    name: "Mục sư Nguyễn Hoàng Thanh Lâm",
+    responsibilities: "Thư ký BĐD · Trưởng khu vực 6",
+    sortOrder: 2,
+  },
+  {
+    id: 4,
+    role: "Ủy viên",
+    name: "Mục sư Trần Huỳnh Quốc Việt",
+    responsibilities: "Thủ quỹ BĐD · Công tác Y tế - Xã hội · Trưởng khu vực 2",
+    sortOrder: 3,
+  },
+  {
+    id: 5,
+    role: "Ủy viên",
+    name: "Mục sư Nguyễn Văn To",
+    responsibilities: "Truyền giáo",
+    sortOrder: 4,
+  },
+  {
+    id: 6,
+    role: "Ủy viên",
+    name: "Mục sư Nguyễn Văn Thiện",
+    responsibilities: "Cơ Đốc giáo dục · Trưởng khu vực 4",
+    sortOrder: 5,
+  },
+  {
+    id: 7,
+    role: "Ủy viên",
+    name: "Mục sư Nguyễn Hoàng Phú",
+    responsibilities: "Thanh Thiếu nhi · Trưởng khu vực 5",
+    sortOrder: 6,
+  },
+  {
+    id: 8,
+    role: "Ủy viên",
+    name: "Mục sư Trà Phục",
+    responsibilities: "Công tác Phụ nữ",
+    sortOrder: 7,
+  },
+  {
+    id: 9,
+    role: "Ủy viên",
+    name: "Mục sư Huỳnh Thành Tín",
+    responsibilities: "Mục vụ thể thao · Trưởng khu vực 5",
+    sortOrder: 8,
+  },
+];

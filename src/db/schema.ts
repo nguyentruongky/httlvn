@@ -52,6 +52,7 @@ export const leadershipMembers = pgTable(
   "leadership_members",
   {
     id: serial("id").primaryKey(),
+    period: text("period"),
     role: text("role").notNull(),
     name: text("name").notNull(),
     responsibilities: text("responsibilities"),

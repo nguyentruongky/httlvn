@@ -5,6 +5,7 @@ import { db } from '../../db';
 import { users } from '../../db/schema';
 import { eq, sql } from 'drizzle-orm';
 import { signToken, verifyToken } from '../middleware/auth';
+import { verify } from '@node-rs/argon2';
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -29,7 +30,7 @@ export const authRoute = new Hono()
       return c.json({ error: 'Invalid email or password' }, 401);
     }
 
-    const valid = await Bun.password.verify(password, user.passwordHash);
+    const valid = await verify(user.passwordHash, password);
     if (!valid) {
       return c.json({ error: 'Invalid email or password' }, 401);
     }

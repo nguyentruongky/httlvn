@@ -6,18 +6,47 @@ import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { db } from '../../db';
 import { churches, pastors, editRequests, pastoralAssignments, pastorHistories } from '../../db/schema';
 import { requireAdmin } from '../middleware/auth';
-import { churchChanges, pastorChanges, requestSchema, formatChange, type Changes } from '../../shared/edit-requests';
+import { churchChanges, churchFields, pastorChanges, pastorFields, requestSchema, formatChange, type Changes } from '../../shared/edit-requests';
 import { normalizeSearchQuery } from '../../lib/vietnamese';
 import { clearPastorDetailCache } from './pastor';
 import { sendSmtpEmail } from '../email/smtp';
 
 type RequestRow = typeof editRequests.$inferSelect;
+function describeChanges(request: RequestRow): string {
+  return Object.entries(request.changes).map(([field, value]) => {
+    if (field === 'pastorUpdates' && Array.isArray(value)) {
+      const previous = Array.isArray(request.previousValues[field]) ? request.previousValues[field] : [];
+      return `Cập nhật giáo phẩm:\n${value.map(item => {
+        const pastor = item as Record<string, unknown>;
+        const assignment = previous.find(entry => typeof entry === 'object' && entry !== null && !Array.isArray(entry) && entry.pastorId === pastor.pastorId);
+        const oldRole = assignment && typeof assignment === 'object' && !Array.isArray(assignment) ? assignment.role : undefined;
+        return oldRole === undefined
+          ? `- Thêm ${pastor.pastorName} với chức vụ ${pastor.role}`
+          : `- ${pastor.pastorName}: ${oldRole === pastor.role ? `giữ chức vụ ${pastor.role}` : `${oldRole} → ${pastor.role}`}`;
+      }).join('\n')}`;
+    }
+    if (field === 'pastorRemovals' && Array.isArray(value)) {
+      return `Gỡ giáo phẩm khỏi Hội Thánh:\n${value.map(item => {
+        const pastor = item as Record<string, unknown>;
+        return `- ${pastor.pastorName} (chức vụ hiện tại: ${pastor.role})`;
+      }).join('\n')}`;
+    }
+    if (field === 'pastorHistories' && Array.isArray(value)) {
+      return `Thêm quá trình hầu việc Chúa:\n${value.map(item => {
+        const history = item as Record<string, unknown>;
+        return `- ${history.churchOrOrgName} (${formatChange(history.startYear)}–${history.endYear == null ? 'nay' : formatChange(history.endYear)})${history.role ? `, ${history.role}` : ''}`;
+      }).join('\n')}`;
+    }
+    const labels = request.targetType === 'church' ? churchFields : pastorFields;
+    return `${(labels as Record<string, string>)[field] ?? field}: ${formatChange(request.previousValues[field])} → ${formatChange(value)}`;
+  }).join('\n\n');
+}
 async function notify(request: RequestRow, requestOrigin: string) {
   const origin = process.env.APP_URL?.trim() || requestOrigin;
   await sendSmtpEmail({
     to: 'nguyentruongky33@gmail.com',
     subject: `Yêu cầu chỉnh sửa #${request.id}: ${request.targetName}`,
-    text: `${request.requesterName || 'Khách truy cập'}${request.requesterEmail ? ` (${request.requesterEmail})` : ''} đề nghị chỉnh sửa ${request.targetName}.\n\nLý do: ${request.reason || 'Không cung cấp'}\n\n${Object.entries(request.changes).map(([field, value]) => `${field}: ${formatChange(request.previousValues[field])} → ${formatChange(value)}`).join('\n')}\n\nĐăng nhập quản trị để duyệt: ${origin.replace(/\/$/, '')}/admin/edit-requests`,
+    text: `${request.requesterName || 'Khách truy cập'}${request.requesterEmail ? ` (${request.requesterEmail})` : ''} đề nghị chỉnh sửa ${request.targetType === 'church' ? 'Hội Thánh' : 'giáo phẩm'} ${request.targetName}.\n\nLý do: ${request.reason || 'Không cung cấp'}\n\nNội dung đề nghị:\n${describeChanges(request)}\n\nĐăng nhập quản trị để duyệt: ${origin.replace(/\/$/, '')}/admin/edit-requests`,
   });
   // Only record success after the SMTP server accepts the recipient.
   await db!.update(editRequests).set({ notificationSentAt: new Date() }).where(eq(editRequests.id, request.id));

@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { asc, eq, inArray, and } from 'drizzle-orm';
 import { db } from '../../db';
 import { churches, regions, pastoralAssignments, pastors, churchBranches } from '../../db/schema';
-import { memoryStore } from '../memory-store';
 import { requireAdmin } from '../middleware/auth';
 import { matchesPrefix } from '../../lib/utils';
 
@@ -67,11 +66,7 @@ export const churchesRoute = new Hono()
   .get('/:id', zValidator('param', idParam), async (c) => {
     const { id } = c.req.valid('param');
 
-    if (!db) {
-      const item = memoryStore.churches.find((x) => x.id === id);
-      if (!item) return c.json({ error: 'Congregation not found' }, 404);
-      return c.json({ church: item });
-    }
+    if (!db) return c.json({ error: 'Database not available' }, 503);
 
     const [detail] = await db
       .select({ church: churches, reg: regions, assign: pastoralAssignments, pastor: pastors })
@@ -162,49 +157,7 @@ export const churchesRoute = new Hono()
     const page = Math.max(Number(c.req.query('page')) || 1, 1);
     const limit = Math.max(Number(c.req.query('limit')) || 20, 1);
 
-    if (!db) {
-      let list = memoryStore.churches;
-
-      if (province && province !== 'ALL') {
-        list = list.filter((item) => item.province === province);
-      }
-      if (region !== 'ALL') {
-        list = list.filter((item) => item.regionCode === region);
-      }
-      if (form !== 'ALL') {
-        list = list.filter((item) => item.form === form);
-      }
-      if (legalType !== 'ALL') {
-        list = list.filter((item) => item.legalType === legalType);
-      }
-      if (q) {
-        list = list.filter(
-          (item) =>
-            matchesPrefix(item.name, q) ||
-            (item.pastorName && matchesPrefix(item.pastorName, q))
-        );
-      }
-
-      // Attach affiliated sub-congregations count for Chi hội
-      const childCountMap = new Map<number, number>();
-      for (const item of memoryStore.churches) {
-        if (item.parentChurchId) childCountMap.set(item.parentChurchId, (childCountMap.get(item.parentChurchId) ?? 0) + 1);
-      }
-
-      const enriched = list.map((item) => ({
-        ...item,
-        affiliatedCount: childCountMap.get(item.id) ?? 0,
-      }));
-
-      const memStart = (page - 1) * limit;
-      return c.json({
-        churches: enriched.slice(memStart, memStart + limit),
-        total: enriched.length,
-        page,
-        limit,
-        hasMore: memStart + limit < enriched.length,
-      });
-    }
+    if (!db) return c.json({ error: 'Database not available' }, 503);
 
     const [allChurches, allRegions, allAssignments, allPastors, allBranches] = await Promise.all([
       db.select().from(churches).orderBy(asc(churches.id)),
@@ -322,40 +275,7 @@ export const churchesRoute = new Hono()
   })
   .post('/', requireAdmin(), zValidator('json', createChurchSchema), async (c) => {
     const body = c.req.valid('json');
-    if (!db) {
-      const prefix = body.form === 'Chi hội' ? 'CH' : body.form === 'Hội nhánh' ? 'HN' : 'DN';
-      const nextStt = memoryStore.nextChurchId++;
-      const created = {
-        id: nextStt,
-        stt: nextStt,
-        code: `${prefix}-${String(nextStt).padStart(3, '0')}`,
-        form: body.form,
-        legalType: body.legalType,
-        autonomy: body.form === 'Chi hội' ? (body.autonomy ?? 'Tự dưỡng') : null,
-        name: body.name.toUpperCase(),
-        shortName: body.name.toUpperCase(),
-        parentChurchId: null,
-        parentChurchName: body.parentChurchName || null,
-        regionCode: body.regionCode,
-        regionName: `Khu vực ${body.regionCode}`,
-        foundedYear: body.foundedYear ?? 2026,
-        oldWard: null,
-        oldAddress: body.oldAddress || null,
-        newAddress: body.newAddress,
-        newWard: body.newWard,
-        isInHcm: true,
-        memberCount: body.memberCount,
-        regularAttendanceCount: body.regularAttendanceCount ?? 0,
-        note: null,
-        pastorName: body.pastorName || null,
-        pastorTitle: 'Mục sư',
-        pastorRole: body.pastorRole,
-        pastorPhone: body.pastorPhone || null,
-        pastorEmail: null,
-      };
-      memoryStore.churches = [created, ...memoryStore.churches];
-      return c.json({ church: created }, 201);
-    }
+    if (!db) return c.json({ error: 'Database not available' }, 503);
 
     const [reg] = await db
       .select()
@@ -407,12 +327,7 @@ export const churchesRoute = new Hono()
       const { id } = c.req.valid('param');
       const body = c.req.valid('json');
 
-      if (!db) {
-        const idx = memoryStore.churches.findIndex((x) => x.id === id);
-        if (idx === -1) return c.json({ error: 'Congregation not found' }, 404);
-        memoryStore.churches[idx] = { ...memoryStore.churches[idx], ...body };
-        return c.json({ church: memoryStore.churches[idx] });
-      }
+      if (!db) return c.json({ error: 'Database not available' }, 503);
 
       const [updated] = await db
         .update(churches)

@@ -23,21 +23,15 @@ A multi-tier **Church Governance, Department & Congregation Management System** 
 bun install
 ```
 
-### 2. Run Locally Right Away (Zero-Config Pre-Seeded Mode)
+### 2. Configure PostgreSQL
+Set `DATABASE_URL` in `.env` to the application PostgreSQL database. The API requires this variable at startup.
+
+### 3. Run Locally
 ```bash
 bun run dev
 ```
 - **Frontend (Vite):** http://localhost:5173
 - **Backend API (Hono RPC):** http://localhost:3001/api/health
-
-### 3. Push Schema & Seed Supabase PostgreSQL (`DATABASE_URL`)
-```bash
-cp .env.example .env
-# Add your Supabase DATABASE_URL (port 6543) and DIRECT_URL (port 5432)
-bun run db:push
-bun run db:seed
-```
-The idempotent seed script (`src/db/seed.ts`) parses `src/db/seed-data.json` (all 172 records from your CSV) and populates `regions`, `governance_levels`, `pastors`, `churches` (with parent-child `Chi Hội` hierarchy), `pastoral_assignments`, and `departments`.
 
 The application uses Supabase's shared pooler in **session mode (port 5432)**.
 For `*.pooler.supabase.com` URLs, the application normalizes the port to 5432:

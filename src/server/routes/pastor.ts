@@ -12,9 +12,7 @@ import {
   organizations,
 } from "../../db/schema";
 import { eq, inArray, ilike, or, desc, count, sql } from "drizzle-orm";
-import { memoryStore } from "../memory-store";
 import { requireAdmin } from "../middleware/auth";
-import { matchesPrefix } from "../../lib/utils";
 import { removeVietnameseDiacritics } from "../../lib/vietnamese";
 
 const updatePastorSchema = z.object({
@@ -115,98 +113,7 @@ export const pastorRoute = new Hono()
     const limit = Math.max(Number(c.req.query("limit")) || 20, 1);
     const offset = (page - 1) * limit;
 
-    if (!db) {
-      const map = new Map<
-        string,
-        {
-          name: string;
-          title: string;
-          phone: string | null;
-          chucVu: string | null;
-          nhuDanh: string | null;
-          assignments: {
-            churchId: number | null;
-            organizationId: number | null;
-            churchName: string;
-            form: string;
-            regionCode: string;
-            role: string;
-            memberCount: number;
-            source: "db" | "chuc-danh";
-            isInHcm: boolean;
-          }[];
-        }
-      >();
-
-      for (const ch of memoryStore.churches) {
-        if (!ch.pastorName) continue;
-        const key = normalizePastorName(ch.pastorName);
-        const existing = map.get(key);
-        const assignment = {
-          churchId: ch.id,
-          organizationId: null as number | null,
-          churchName: ch.name,
-          form: ch.form,
-          regionCode: ch.regionCode,
-          role: ch.pastorRole ?? "Quản nhiệm",
-          memberCount: ch.memberCount,
-          source: "db" as const,
-          isInHcm: Boolean(ch.province),
-        };
-        if (existing) {
-          existing.assignments.push(assignment);
-          if (!existing.phone && ch.pastorPhone)
-            existing.phone = normalizePhone(ch.pastorPhone);
-          else if (existing.phone)
-            existing.phone = normalizePhone(existing.phone);
-        } else {
-          map.set(key, {
-            ...parsePastorName(ch.pastorName),
-            title: ch.pastorTitle ?? "Mục sư",
-            phone: normalizePhone(ch.pastorPhone),
-            chucVu: null,
-            nhuDanh: null,
-            assignments: [assignment],
-          });
-        }
-      }
-
-      let list = Array.from(map.values()).sort((a, b) => {
-        const aHasHcm = a.assignments.some((x) => x.isInHcm);
-        const bHasHcm = b.assignments.some((x) => x.isInHcm);
-        if (aHasHcm !== bHasHcm) return bHasHcm ? 1 : -1;
-        const aLast = a.name.trim().split(/\s+/).pop() ?? "";
-        const bLast = b.name.trim().split(/\s+/).pop() ?? "";
-        return aLast.localeCompare(bLast, "vi", { sensitivity: "base" });
-      });
-
-      if (q) {
-        list = list.filter(
-          (p) =>
-            matchesPrefix(p.name, q) ||
-            p.assignments.some((a) => matchesPrefix(a.churchName, q)),
-        );
-      }
-
-      list.sort((a, b) => {
-        const aHasHcm = a.assignments.some((x) => x.isInHcm);
-        const bHasHcm = b.assignments.some((x) => x.isInHcm);
-        if (aHasHcm !== bHasHcm) return bHasHcm ? 1 : -1;
-        const aLast = a.name.trim().split(/\s+/).pop() ?? "";
-        const bLast = b.name.trim().split(/\s+/).pop() ?? "";
-        return aLast.localeCompare(bLast, "vi", { sensitivity: "base" });
-      });
-
-      const memoryStart = (page - 1) * limit;
-      const memoryPage = list.slice(memoryStart, memoryStart + limit);
-      return c.json({
-        pastor: memoryPage,
-        total: list.length,
-        page,
-        limit,
-        hasMore: memoryStart + limit < list.length,
-      });
-    }
+    if (!db) return c.json({ error: 'Database not available' }, 503);
 
     // Build search condition
     const searchTerm = q
@@ -476,40 +383,7 @@ export const pastorRoute = new Hono()
       return c.json({ error: "Invalid pastor ID" }, 400);
     }
 
-    if (!db) {
-      const churches = memoryStore.churches.filter(
-        (ch) =>
-          ch.pastorName && ch.pastorName.toLowerCase() === name.toLowerCase(),
-      );
-      if (churches.length === 0)
-        return c.json({ error: "Pastor not found" }, 404);
-      const first = churches[0];
-      const assignments = churches.map((ch) => ({
-        churchId: ch.id,
-        churchName: ch.name,
-        form: ch.form,
-        regionCode: ch.regionCode,
-        regionName: ch.regionName,
-        role: ch.pastorRole ?? "Quản nhiệm",
-        memberCount: ch.memberCount,
-      }));
-      return c.json({
-        pastor: {
-          name: first.pastorName,
-          title: first.pastorTitle ?? "Mục sư",
-          phone: first.pastorPhone ?? null,
-          email: first.pastorEmail ?? null,
-          chucVu: null,
-          namSinh: null,
-          tenNhiemSo: null,
-          diaChi: null,
-          nhuDanh: null,
-          status: "active",
-          assignments,
-          histories: [],
-        },
-      });
-    }
+    if (!db) return c.json({ error: 'Database not available' }, 503);
 
     if (id !== null) {
       const cached = pastorDetailCache.get(id);

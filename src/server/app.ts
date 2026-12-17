@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { serveStatic } from "hono/bun";
-import { hasDatabase } from "../db";
 import { dashboardRoute } from "./routes/dashboard";
 import { churchesRoute } from "./routes/churches";
 import { departmentsRoute } from "./routes/departments";
@@ -36,7 +35,7 @@ const routes = app
       ok: true,
       service: "Ban Đại diện Tin Lành TP. HCM Church Management API",
       runtime: typeof Bun !== "undefined" ? `bun-${Bun.version}` : "node",
-      database: hasDatabase ? "postgres-live" : "memory-172-seeded",
+      database: "postgres-live",
       timestamp: new Date().toISOString(),
     });
   })

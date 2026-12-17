@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '../../db';
 import { departments } from '../../db/schema';
-import { memoryStore } from '../memory-store';
 import { requireAdmin } from '../middleware/auth';
 
 const createDepartmentSchema = z.object({
@@ -28,22 +27,13 @@ const idParam = z.object({ id: z.coerce.number().int().positive() });
 
 export const departmentsRoute = new Hono()
   .get('/', async (c) => {
-    if (!db) {
-      return c.json({ departments: memoryStore.departments });
-    }
+    if (!db) return c.json({ error: 'Database not available' }, 503);
     const rows = await db.select().from(departments).orderBy(asc(departments.id));
     return c.json({ departments: rows });
   })
   .post('/', requireAdmin(), zValidator('json', createDepartmentSchema), async (c) => {
     const body = c.req.valid('json');
-    if (!db) {
-      const created = {
-        id: memoryStore.nextDepartmentId++,
-        ...body,
-      };
-      memoryStore.departments = [...memoryStore.departments, created];
-      return c.json({ department: created }, 201);
-    }
+    if (!db) return c.json({ error: 'Database not available' }, 503);
 
     const [created] = await db.insert(departments).values(body).returning();
     return c.json({ department: created }, 201);
@@ -57,12 +47,7 @@ export const departmentsRoute = new Hono()
       const { id } = c.req.valid('param');
       const body = c.req.valid('json');
 
-      if (!db) {
-        const idx = memoryStore.departments.findIndex((d) => d.id === id);
-        if (idx === -1) return c.json({ error: 'Department not found' }, 404);
-        memoryStore.departments[idx] = { ...memoryStore.departments[idx], ...body };
-        return c.json({ department: memoryStore.departments[idx] });
-      }
+      if (!db) return c.json({ error: 'Database not available' }, 503);
 
       const [updated] = await db
         .update(departments)
