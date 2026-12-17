@@ -6,16 +6,17 @@ const configuredUrl = process.env.DATABASE_URL;
 const databaseUrl = configuredUrl ? new URL(configuredUrl) : null;
 const isSupabasePooler = databaseUrl?.hostname.endsWith('.pooler.supabase.com') ?? false;
 
-// Session pooling pins a backend connection to each serverless client, even
-// between requests. This API uses transactions, not session-scoped features.
-if (databaseUrl && isSupabasePooler) databaseUrl.port = '6543';
+// postgres.js pipelines concurrent queries. Supavisor transaction mode can
+// hang or return rows from a different query with this driver, even when
+// prepared statements are disabled. Use session mode and release idle clients
+// promptly so serverless instances do not hold backend connections for long.
+if (databaseUrl && isSupabasePooler) databaseUrl.port = '5432';
 
-// Disable prepared statements for Supabase Supavisor Transaction Pooler (port 6543)
 const client = databaseUrl
   ? postgres(databaseUrl.toString(), {
       prepare: false,
       max: isSupabasePooler || process.env.VERCEL ? 1 : 5,
-      idle_timeout: 20,
+      idle_timeout: isSupabasePooler ? 5 : 20,
       max_lifetime: 300,
       connect_timeout: 10,
     })

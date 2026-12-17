@@ -9,7 +9,6 @@ import {
   pastoralAssignments,
   departments,
   leadershipMembers,
-  churchBranches,
 } from "../../db/schema";
 import { memoryStore } from "../memory-store";
 
@@ -79,15 +78,20 @@ export const dashboardRoute = new Hono().get("/", async (c) => {
     });
   }
 
-  const [storedChurches, allRegions, allPastors, allBranches] = await Promise.all([
-    db.select().from(churches),
+  const [storedChurches, allRegions, allPastors] = await Promise.all([
+    db.select({
+      regionId: churches.regionId,
+      form: churches.form,
+      legalType: churches.legalType,
+      autonomy: churches.autonomy,
+      memberCount: churches.memberCount,
+    }).from(churches),
     db.select().from(regions),
     db.selectDistinct({ id: pastors.id, regionCode: regions.code })
       .from(pastors)
       .innerJoin(pastoralAssignments, eq(pastoralAssignments.pastorId, pastors.id))
       .innerJoin(churches, eq(churches.id, pastoralAssignments.churchId))
       .innerJoin(regions, eq(regions.id, churches.regionId)),
-    db.select().from(churchBranches).catch(() => []),
   ]);
 
   const includedRegionIds = new Set(allRegions.filter((region) =>
@@ -129,7 +133,7 @@ export const dashboardRoute = new Hono().get("/", async (c) => {
 
   const [allLevels, allDepartments, allLeadershipMembers] = await Promise.all([
     db.select().from(governanceLevels).catch(() => []),
-    db.select().from(departments).catch(() => []),
+    db.select({ id: departments.id }).from(departments).catch(() => []),
     db.select().from(leadershipMembers).orderBy(leadershipMembers.sortOrder).catch(() => []),
   ]);
 

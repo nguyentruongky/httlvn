@@ -17,7 +17,7 @@ import {
 import { api } from "@/lib/api";
 import { Card, CardStat } from "@/components/ui/card";
 
-const DASHBOARD_CACHE_KEY = "httlvn:dashboard:v3";
+const DASHBOARD_CACHE_KEY = "httlvn:dashboard:v4";
 
 function readDashboardCache() {
   if (typeof window === "undefined") return undefined;

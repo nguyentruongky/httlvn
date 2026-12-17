@@ -39,6 +39,14 @@ bun run db:seed
 ```
 The idempotent seed script (`src/db/seed.ts`) parses `src/db/seed-data.json` (all 172 records from your CSV) and populates `regions`, `governance_levels`, `pastors`, `churches` (with parent-child `Chi Hội` hierarchy), `pastoral_assignments`, and `departments`.
 
+The application uses Supabase's shared pooler in **session mode (port 5432)**.
+For `*.pooler.supabase.com` URLs, the application normalizes the port to 5432:
+Postgres.js query pipelining is incompatible with transaction mode and can
+return mismatched rows or hang requests. Each application instance uses at most
+one pooled connection and releases it after five idle seconds. Ensure the
+Supabase session pool has capacity for the number of active application instances.
+Direct database URLs retain their configured port.
+
 ### Daily Bible lesson import (Vercel Cron)
 
 `vercel.json` schedules `/api/cron/pull-today-lesson` daily at `0 23 * * *`
