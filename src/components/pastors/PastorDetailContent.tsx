@@ -1,36 +1,372 @@
+import type { ReactNode } from "react";
 import { EditRequestForm } from "@/components/details/EditRequestForm";
-import { Building2, Church, Mail, Phone, Shield } from "lucide-react";
+import { Building2, Church, Mail, Shield, UserRound } from "lucide-react";
 import type { PastorItem } from "@/pages/PastorPage";
 import { displayChurchName } from "@/lib/utils";
+
+type PastorAssignment = PastorItem["assignments"][number];
+type PastorHistoryItem = NonNullable<PastorItem["histories"]>[number];
+
+interface CurrentPosition {
+  historyId?: number;
+  role: string;
+  workplace: string;
+  startYear: number | null;
+  endYear: number | null;
+}
+
+interface HistoryPeriodGroup {
+  key: string;
+  label: string;
+  items: PastorHistoryItem[];
+}
+
+const CHURCH_PREFIX_REGEX = /^(hội thánh|chi hội|điểm nhóm|hội nhánh)\s+/i;
+const WORKPLACE_STRIP_REGEX =
+  /^(hội thánh|chi hội|hội nhánh|điểm nhóm|church)\s+/i;
+
+const CHURCH_FORMS: Record<string, string> = {
+  church: "Chi hội",
+  "hội thánh": "Chi hội",
+  "chi hội": "Chi hội",
+  "điểm nhóm": "Điểm nhóm",
+  "hội nhánh": "Hội nhánh",
+};
+
+function stripWorkplacePrefix(name: string): string {
+  return name.trim().replace(WORKPLACE_STRIP_REGEX, "");
+}
+
+function normalizeWorkplaceKey(name: string): string {
+  return stripWorkplacePrefix(name).toLowerCase();
+}
 
 function displayHistoryWorkplace(
   locationType: string | null | undefined,
   workplace: string,
-) {
+): string {
   const cleanWorkplace = workplace.trim().replace(/^church\s+/i, "");
   const type = locationType?.trim().toLowerCase();
-  const churchForms: Record<string, string> = {
-    church: "Chi hội",
-    "hội thánh": "Chi hội",
-    "chi hội": "Chi hội",
-    "điểm nhóm": "Điểm nhóm",
-    "hội nhánh": "Hội nhánh",
-  };
+  const explicitForm = cleanWorkplace.match(CHURCH_PREFIX_REGEX)?.[1];
+
   // A generic "church" category must not override an explicit workplace type.
-  const explicitForm = cleanWorkplace.match(/^(hội thánh|chi hội|điểm nhóm|hội nhánh)\s+/i)?.[1];
-  const form = type === "church"
-    ? explicitForm ?? "Chi hội"
-    : type && (churchForms[type] ?? (type.startsWith("chi hội") ? "Chi hội" : undefined));
+  const form =
+    type === "church"
+      ? (explicitForm ?? "Chi hội")
+      : type &&
+        (CHURCH_FORMS[type] ??
+          (type.startsWith("chi hội") ? "Chi hội" : undefined));
+
   if (form) {
-    const name = cleanWorkplace.replace(
-      /^(hội thánh|chi hội|điểm nhóm|hội nhánh)\s+/i,
-      "",
-    );
+    const name = cleanWorkplace.replace(CHURCH_PREFIX_REGEX, "");
     return displayChurchName(form, name);
   }
+
   if (!type) return cleanWorkplace;
+
   const label = type === "organization" ? "Cơ quan" : locationType!.trim();
   return `${label} ${cleanWorkplace}`;
+}
+
+function buildInitialPositions(person: PastorItem): CurrentPosition[] {
+  const positions: CurrentPosition[] = (person.histories ?? [])
+    .filter((history) => history.endYear === null)
+    .map((history) => ({
+      historyId: history.id,
+      role: history.title,
+      workplace: history.workplace,
+      startYear: history.startYear,
+      endYear: history.endYear,
+    }));
+
+  for (const assignment of person.assignments ?? []) {
+    const exists = positions.some(
+      (position) =>
+        normalizeWorkplaceKey(position.workplace) ===
+          normalizeWorkplaceKey(assignment.churchName) &&
+        position.role === assignment.role,
+    );
+
+    if (!exists) {
+      positions.push({
+        role: assignment.role,
+        workplace: assignment.churchName,
+        startYear: null,
+        endYear: null,
+      });
+    }
+  }
+
+  if (!positions.length && person.tenNhiemSo?.trim()) {
+    positions.push({
+      role: person.chucVu ?? "",
+      workplace: person.tenNhiemSo.trim(),
+      startYear: null,
+      endYear: null,
+    });
+  }
+
+  return positions;
+}
+
+function groupHistoriesByPeriod(
+  histories: PastorHistoryItem[] = [],
+): HistoryPeriodGroup[] {
+  const grouped = new Map<
+    string,
+    { startYear: number | null; endLabel: string; items: PastorHistoryItem[] }
+  >();
+
+  for (const history of histories) {
+    const endLabel = history.endYear === null ? "nay" : String(history.endYear);
+    const key = `${history.startYear ?? ""}-${endLabel}`;
+    const existing = grouped.get(key);
+
+    if (existing) {
+      existing.items.push(history);
+    } else {
+      grouped.set(key, {
+        startYear: history.startYear,
+        endLabel,
+        items: [history],
+      });
+    }
+  }
+
+  return [...grouped.entries()]
+    .sort(([, a], [, b]) => (b.startYear ?? 0) - (a.startYear ?? 0))
+    .map(([key, group]) => {
+      const startLabel =
+        group.startYear !== null ? String(group.startYear) : "";
+      const label =
+        startLabel && group.endLabel
+          ? `${startLabel}–${group.endLabel}`
+          : startLabel || group.endLabel;
+
+      return {
+        key,
+        label,
+        items: [...group.items].sort((a, b) => a.sortOrder - b.sortOrder),
+      };
+    });
+}
+
+function SkeletonBlock({ className }: { className: string }) {
+  return (
+    <div
+      className={`animate-pulse rounded bg-slate-200/70 ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+function SectionHeading({
+  icon,
+  title,
+  className = "",
+}: {
+  icon: ReactNode;
+  title: string;
+  className?: string;
+}) {
+  return (
+    <h2
+      className={`text-xs font-semibold text-slate-900 mb-3 flex items-center gap-2 leading-none ${className}`}
+    >
+      {icon}
+      <span>{title}</span>
+    </h2>
+  );
+}
+
+function PersonalInfoSection({ person }: { person: PastorItem }) {
+  const hasAnyInfo = Boolean(person.namSinh || person.phone || person.email);
+
+  return (
+    <section>
+      <SectionHeading
+        icon={<UserRound className="h-3.5 w-3.5 text-indigo-600" />}
+        title="Thông tin cá nhân"
+      />
+      {hasAnyInfo && (
+        <div className="flex flex-col items-start gap-2">
+          {person.namSinh && (
+            <span className="text-xs text-slate-600 leading-tight">
+              Năm sinh:{" "}
+              <strong className="font-semibold text-slate-800">
+                {person.namSinh}
+              </strong>
+            </span>
+          )}
+          {person.phone && (
+            <a
+              href={`tel:${person.phone}`}
+              className="inline-flex items-center gap-1 text-xs text-slate-600 hover:underline cursor-pointer leading-tight"
+            >
+              <span>Điện thoại:</span>
+              <strong className="font-mono font-semibold text-slate-800">
+                {person.phone}
+              </strong>
+            </a>
+          )}
+          {person.email && (
+            <a
+              href={`mailto:${person.email}`}
+              className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 hover:underline cursor-pointer leading-tight"
+            >
+              <Mail className="h-3 w-3 text-slate-500 shrink-0" />
+              <span>{person.email}</span>
+            </a>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AssignmentCard({
+  assignment,
+  onChurchClick,
+}: {
+  assignment: PastorAssignment;
+  onChurchClick: (churchId: number | null) => void;
+}) {
+  const isOrg =
+    assignment.organizationId !== null && assignment.churchId === null;
+  const isInteractive = !assignment.isOtherWork && !isOrg;
+
+  const displayTitle = assignment.isOtherWork
+    ? assignment.churchName
+    : assignment.churchId !== null
+      ? displayChurchName(assignment.form, assignment.churchName)
+      : assignment.churchName;
+
+  return (
+    <div
+      onClick={
+        isInteractive ? () => onChurchClick(assignment.churchId) : undefined
+      }
+      className={`flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 transition-colors ${
+        isInteractive ? "hover:bg-slate-50 cursor-pointer" : ""
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        {isInteractive && (
+          <Church className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+        )}
+        {isOrg && (
+          <Building2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+        )}
+        <div className="line-clamp-2 wrap-break-word text-xs font-medium text-slate-900 leading-tight">
+          {displayTitle}
+        </div>
+      </div>
+      <div className="text-right">
+        <span className="shrink-0 rounded bg-white border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600 leading-tight">
+          {assignment.role}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function AssignmentsSection({
+  assignments,
+  loading,
+  onChurchClick,
+}: {
+  assignments: PastorAssignment[];
+  loading: boolean;
+  onChurchClick: (churchId: number | null) => void;
+}) {
+  const showLoadingSkeleton = loading && assignments.length === 0;
+  const countSuffix = showLoadingSkeleton ? "" : ` (${assignments.length})`;
+
+  return (
+    <section className="mt-10">
+      <SectionHeading
+        icon={<Church className="h-3.5 w-3.5 text-indigo-600" />}
+        title={`Công tác / Chức vụ${countSuffix}`}
+      />
+      {showLoadingSkeleton ? (
+        <div className="space-y-2" aria-label="Đang tải công tác và chức vụ">
+          <div className="flex items-center gap-3 rounded-lg border border-slate-200 p-3">
+            <SkeletonBlock className="h-4 w-4 shrink-0 rounded-full" />
+            <SkeletonBlock className="h-4 w-2/3" />
+            <SkeletonBlock className="ml-auto h-5 w-20" />
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {assignments.map((assignment, index) => (
+            <AssignmentCard
+              key={`${assignment.organizationId ?? "no-org"}-${assignment.churchId ?? "no-church"}-${assignment.role}-${index}`}
+              assignment={assignment}
+              onChurchClick={onChurchClick}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function HistoryPeriodGroup({ group }: { group: HistoryPeriodGroup }) {
+  return (
+    <div className="relative pb-4 pl-5 last:pb-0">
+      <span className="absolute -left-1 top-1 h-2 w-2 rounded-full border-2 border-white bg-indigo-500 ring-1 ring-indigo-500" />
+      <p className="mb-1.5 text-xs font-medium text-slate-500 leading-tight">
+        {group.label}
+      </p>
+      <div className="space-y-1">
+        {group.items.map((history) => (
+          <p key={history.id} className="text-xs leading-tight text-slate-900">
+            <strong className="font-bold">{history.title}</strong>{" "}
+            {displayHistoryWorkplace(history.locationType, history.workplace)}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MinistryHistorySection({
+  histories,
+  loading,
+}: {
+  histories: PastorHistoryItem[];
+  loading: boolean;
+}) {
+  const periodGroups = groupHistoriesByPeriod(histories);
+
+  return (
+    <section className="mt-5 pt-4">
+      <SectionHeading
+        icon={<Shield className="h-3.5 w-3.5 text-indigo-600" />}
+        title="Quá trình hầu việc Chúa"
+      />
+      <div className="ml-1 border-l border-slate-200">
+        {loading && histories.length === 0 ? (
+          <div
+            className="relative space-y-2 pb-2 pl-5"
+            aria-label="Đang tải quá trình hầu việc Chúa"
+          >
+            <span className="absolute -left-1 top-1 h-2 w-2 rounded-full border-2 border-white bg-slate-300 ring-1 ring-slate-300" />
+            <SkeletonBlock className="h-3 w-16" />
+            <SkeletonBlock className="h-4 w-3/4" />
+          </div>
+        ) : periodGroups.length > 0 ? (
+          periodGroups.map((group) => (
+            <HistoryPeriodGroup key={group.key} group={group} />
+          ))
+        ) : (
+          <p className="pl-5 text-xs text-slate-500">
+            Chưa có quá trình hầu việc Chúa.
+          </p>
+        )}
+      </div>
+    </section>
+  );
 }
 
 export function PastorDetailContent({
@@ -42,208 +378,39 @@ export function PastorDetailContent({
   loading?: boolean;
   onChurchClick: (churchId: number | null) => void;
 }) {
-  const ongoingHistories = (person?.histories ?? []).filter(history => history.endYear === null);
-  const currentPositions: { historyId?: number; role: string; workplace: string; startYear: number | null; endYear: number | null }[] = ongoingHistories.map(history => ({
-    historyId: history.id,
-    role: history.title,
-    workplace: history.workplace,
-    startYear: history.startYear,
-    endYear: history.endYear,
-  }));
-  const workplaceKey = (name: string) => name.trim().toLowerCase().replace(/^(hội thánh|chi hội|hội nhánh|điểm nhóm|church)\s+/i, '');
-  for (const assignment of person?.assignments ?? []) {
-    if (!currentPositions.some(position => workplaceKey(position.workplace) === workplaceKey(assignment.churchName) && position.role === assignment.role)) {
-      currentPositions.push({ role: assignment.role, workplace: assignment.churchName, startYear: null, endYear: null });
-    }
+  if (!person) {
+    return null;
   }
-  if (!currentPositions.length && person?.tenNhiemSo?.trim()) {
-    currentPositions.push({ role: person.chucVu ?? "", workplace: person.tenNhiemSo.trim(), startYear: null, endYear: null });
-  }
-  const skeleton = (className: string) => (
-    <div
-      className={`animate-pulse rounded bg-slate-200/70 ${className}`}
-      aria-hidden="true"
-    />
-  );
+
+  const initialPositions = buildInitialPositions(person);
+  const histories = person.histories ?? [];
+  const showAssignmentsAndHistory = person.assignments.length > 0 || loading;
+
   return (
-    <>
-      {person && (
-        <div className="space-y-5 mb-4">
-          {!loading && person.id && (
-            <EditRequestForm
-              headerAction
-              key={person.id}
-              targetType="pastor"
-              targetId={person.id}
-              values={person}
-              initialPositions={currentPositions}
-            />
-          )}
-          <>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {person.namSinh && (
-                <span className="text-xs text-slate-600 leading-tight">
-                  Năm sinh:{" "}
-                  <strong className="font-semibold text-slate-800">
-                    {person.namSinh}
-                  </strong>
-                </span>
-              )}
-              {person.phone && (
-                <a
-                  href={`tel:${person.phone}`}
-                  className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 hover:underline cursor-pointer leading-tight"
-                >
-                  <Phone className="h-3 w-3 text-slate-500 shrink-0" />
-                  <span>{person.phone}</span>
-                </a>
-              )}
-              {person.email && (
-                <a
-                  href={`mailto:${person.email}`}
-                  className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 hover:underline cursor-pointer leading-tight"
-                >
-                  <Mail className="h-3 w-3 text-slate-500 shrink-0" />
-                  <span>{person.email}</span>
-                </a>
-              )}
-            </div>
-
-            {(person.assignments.length > 0 || loading) && (
-              <>
-                <h2 className="text-xs font-semibold text-slate-900 mb-3 flex items-center gap-2 leading-none">
-                  <Church className="h-3.5 w-3.5 text-indigo-600" />
-                  Công tác / Chức vụ
-                  {loading && person.assignments.length === 0
-                    ? ""
-                    : ` (${person.assignments.length})`}
-                </h2>
-                {loading && person.assignments.length === 0 ? (
-                  <div
-                    className="space-y-2"
-                    aria-label="Đang tải công tác và chức vụ"
-                  >
-                    <div className="flex items-center gap-3 rounded-lg border border-slate-200 p-3">
-                      {skeleton("h-4 w-4 shrink-0 rounded-full")}
-                      {skeleton("h-4 w-2/3")}
-                      {skeleton("ml-auto h-5 w-20")}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {person.assignments.map((a) => {
-                      const isOrg =
-                        a.organizationId !== null && a.churchId === null;
-                      return (
-                        <div
-                          key={`${a.organizationId || a.churchId}-${a.role}`}
-                          onClick={
-                            a.isOtherWork || isOrg
-                              ? undefined
-                              : () => onChurchClick(a.churchId)
-                          }
-                          className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 hover:bg-slate-50 transition-colors cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2">
-                            {!a.isOtherWork && !isOrg && (
-                              <Church className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                            )}
-                            {isOrg && (
-                              <Building2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                            )}
-                            <div className="line-clamp-2 wrap-break-word text-xs font-medium text-slate-900 leading-tight">
-                              {a.isOtherWork
-                                ? a.churchName
-                                : a.churchId !== null
-                                  ? displayChurchName(a.form, a.churchName)
-                                  : a.churchName}
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <span className="shrink-0 rounded bg-white border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600 leading-tight">
-                              {a.role}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <h2 className="mt-5 text-xs font-semibold text-slate-900 mb-3 flex items-center gap-2 leading-none pt-4">
-                  <Shield className="h-3.5 w-3.5 text-indigo-600" />
-                  Quá trình hầu việc Chúa
-                </h2>
-                <div className="ml-1 border-l border-slate-200">
-                  {loading && (person.histories ?? []).length === 0 ? (
-                    <div
-                      className="relative space-y-2 pb-2 pl-5"
-                      aria-label="Đang tải quá trình hầu việc Chúa"
-                    >
-                      <span className="absolute -left-1 top-1 h-2 w-2 rounded-full border-2 border-white bg-slate-300 ring-1 ring-slate-300" />
-                      {skeleton("h-3 w-16")}
-                      {skeleton("h-4 w-3/4")}
-                    </div>
-                  ) : (person.histories ?? []).length > 0 ? (
-                    (() => {
-                      const groupedHistories = new Map<
-                        string,
-                        NonNullable<PastorItem["histories"]>
-                      >();
-                      for (const history of person.histories ?? []) {
-                        const key = `${history.startYear ?? ""}-${history.endYear ?? "nay"}`;
-                        const group = groupedHistories.get(key) ?? [];
-                        group.push(history);
-                        groupedHistories.set(key, group);
-                      }
-
-                      return [...groupedHistories.entries()]
-                        .sort(([periodA], [periodB]) => {
-                          const startA = Number(periodA.split("-")[0]) || 0;
-                          const startB = Number(periodB.split("-")[0]) || 0;
-                          return startB - startA;
-                        })
-                        .map(([period, histories]) => (
-                          <div
-                            key={period}
-                            className="relative pb-4 pl-5 last:pb-0"
-                          >
-                            <span className="absolute -left-1 top-1 h-2 w-2 rounded-full border-2 border-white bg-indigo-500 ring-1 ring-indigo-500" />
-                            <p className="mb-1.5 text-xs font-medium text-slate-500 leading-tight">
-                              {period.replace("-", "–")}
-                            </p>
-                            <div className="space-y-1">
-                              {[...histories]
-                                .sort((a, b) => a.sortOrder - b.sortOrder)
-                                .map((history) => (
-                                  <p
-                                    key={history.id}
-                                    className="text-xs leading-tight text-slate-900"
-                                  >
-                                    <strong className="font-bold">
-                                      {history.title}
-                                    </strong>{" "}
-                                    {displayHistoryWorkplace(
-                                      history.locationType,
-                                      history.workplace,
-                                    )}
-                                  </p>
-                                ))}
-                            </div>
-                          </div>
-                        ));
-                    })()
-                  ) : (
-                    <p className="text-xs text-slate-500">
-                      Chưa có quá trình hầu việc Chúa.
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
-          </>
-        </div>
+    <div className="space-y-5 mb-4">
+      {person.id && (
+        <EditRequestForm
+          headerAction
+          key={person.id}
+          targetType="pastor"
+          targetId={person.id}
+          values={person}
+          initialPositions={initialPositions}
+        />
       )}
-    </>
+
+      <PersonalInfoSection person={person} />
+
+      {showAssignmentsAndHistory && (
+        <>
+          <AssignmentsSection
+            assignments={person.assignments}
+            loading={loading}
+            onChurchClick={onChurchClick}
+          />
+          <MinistryHistorySection histories={histories} loading={loading} />
+        </>
+      )}
+    </div>
   );
 }
