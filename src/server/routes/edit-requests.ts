@@ -201,12 +201,12 @@ export const editRequestsRoute = new Hono()
               const locationType = previous?.workplace === history.churchOrOrgName
                 ? previous.locationType
                 : explicitType ?? (new Set(matches.map(church => church.id)).size === 1 ? matches[0].form : null);
-              const fields = { workplace: history.churchOrOrgName, startYear: history.startYear, endYear: history.endYear, locationType };
+              const fields = { title: history.role ?? previous?.title ?? String(merged.title), workplace: history.churchOrOrgName, startYear: history.startYear, endYear: history.endYear, locationType };
               if (history.historyId !== undefined) {
                 if (!existing.some(item => item.id === history.historyId)) fail('Giai đoạn hầu việc Chúa đã bị xóa. Vui lòng gửi lại.');
                 await tx.update(pastorHistories).set(fields).where(and(eq(pastorHistories.id, history.historyId), eq(pastorHistories.pastorId, request.targetId)));
               } else {
-                await tx.insert(pastorHistories).values({ ...fields, pastorId: request.targetId, title: String(merged.title), sortOrder: nextOrder + index });
+                await tx.insert(pastorHistories).values({ ...fields, pastorId: request.targetId, sortOrder: nextOrder + index });
               }
             }
           }

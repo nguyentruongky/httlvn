@@ -3,13 +3,13 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   churchFields,
   pastorFields,
-  pastorRoles,
   numericFields,
   churchChanges,
   pastorChanges,
   type Changes,
 } from "@/shared/edit-requests";
 import { Button } from "@/components/ui/button";
+import { RoleSelect } from "./RoleSelect";
 import { Input, Label } from "@/components/ui/form";
 import { displayChurchName, displayPastorName } from "@/lib/utils";
 import {
@@ -20,6 +20,7 @@ import {
 export interface PastorHistoryDraft {
   id: string;
   historyId?: number;
+  role: string;
   startYear: string;
   endYear: string;
   churchOrOrgName: string;
@@ -33,6 +34,7 @@ export interface ChurchPastorUpdateDraft {
 }
 
 const createEmptyHistory = (): PastorHistoryDraft => ({
+  role: "",
   id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
   startYear: "",
   endYear: "",
@@ -67,7 +69,7 @@ export function EditRequestForm({
   values: Record<string, unknown>;
   headerAction?: boolean;
   initialPastors?: { id: number | null; name: string; role: string }[];
-  initialPositions?: { historyId?: number; workplace: string; startYear: number | null; endYear: number | null }[];
+  initialPositions?: { historyId?: number; role: string; workplace: string; startYear: number | null; endYear: number | null }[];
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -96,6 +98,7 @@ export function EditRequestForm({
     const positions = initialPositions.map((position, index) => ({
       id: `position-${position.historyId ?? index}`,
       historyId: position.historyId,
+      role: position.role,
       churchOrOrgName: position.workplace,
       startYear: position.startYear === null ? "" : String(position.startYear),
       endYear: position.endYear === null ? "Nay" : String(position.endYear),
@@ -226,10 +229,11 @@ export function EditRequestForm({
             const validHistories = histories
               .filter(h => {
                 const original = originalHistories.current.find(item => item.id === h.id);
-                return !original || h.startYear.trim() !== original.startYear || h.endYear.trim() !== original.endYear || h.churchOrOrgName.trim() !== original.churchOrOrgName;
+                return !original || h.startYear.trim() !== original.startYear || h.endYear.trim() !== original.endYear || h.churchOrOrgName.trim() !== original.churchOrOrgName || h.role.trim() !== original.role;
               })
               .map((h) => ({
                 ...(h.historyId ? { historyId: h.historyId } : {}),
+                role: h.role.trim(),
                 startYear: h.startYear.trim()
                   ? Number(h.startYear.trim())
                   : null,
@@ -240,7 +244,7 @@ export function EditRequestForm({
                 (h) =>
                   h.startYear !== null ||
                   h.endYear !== null ||
-                  h.churchOrOrgName !== null,
+                  h.churchOrOrgName !== null || h.role !== "",
               );
 
             if (validHistories.length > 0) {
@@ -298,7 +302,7 @@ export function EditRequestForm({
             const issue = parsedChanges.error.issues[0];
             setError(
               issue.path[0] === "pastorHistories"
-                ? "Vui lòng nhập tên nhiệm sở và năm hợp lệ (năm kết thúc có thể là “Nay”)."
+                ? "Vui lòng chọn chức vụ, nhập tên nhiệm sở và năm hợp lệ (năm kết thúc có thể là “Nay”)."
                 : issue.path[0] === "pastorUpdates"
                   ? "Vui lòng nhập đầy đủ họ tên giáo phẩm và chức vụ."
                   : "Thông tin không hợp lệ. Vui lòng kiểm tra lại các trường đã thay đổi.",
@@ -495,7 +499,7 @@ export function EditRequestForm({
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-1 items-end gap-3.5 md:grid-cols-2 md:gap-4">
+                      <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-2 md:gap-4">
                         <div className="min-w-0">
                           <Label
                             htmlFor={`${id}-cp-name-${item.id}`}
@@ -527,31 +531,12 @@ export function EditRequestForm({
                           >
                             Chức vụ
                           </Label>
-                          <select
+                          <RoleSelect
                             id={`${id}-cp-role-${item.id}`}
                             value={item.role}
-                            onChange={(e) =>
-                              updateChurchPastorRow(
-                                item.id,
-                                "role",
-                                e.target.value,
-                              )
-                            }
+                            onChange={role => updateChurchPastorRow(item.id, "role", role)}
                             className={FLAT_INPUT_CLASS}
-                          >
-                            {!pastorRoles.some(
-                              (role) => role === item.role,
-                            ) && (
-                              <option value={item.role}>
-                                {item.role || "Chọn chức vụ"}
-                              </option>
-                            )}
-                            {pastorRoles.map((role) => (
-                              <option key={role} value={role}>
-                                {role}
-                              </option>
-                            ))}
-                          </select>
+                          />
                         </div>
                       </div>
                     </div>
@@ -647,6 +632,18 @@ export function EditRequestForm({
                               )
                             }
                             placeholder="2024 / Nay"
+                            className={FLAT_INPUT_CLASS}
+                          />
+                        </div>
+
+                        <div className="col-span-2 min-w-0">
+                          <Label htmlFor={`${id}-hist-role-${item.id}`} className="block text-xs font-medium text-slate-700">
+                            Chức vụ
+                          </Label>
+                          <RoleSelect
+                            id={`${id}-hist-role-${item.id}`}
+                            value={item.role}
+                            onChange={role => updateHistoryRow(item.id, "role", role)}
                             className={FLAT_INPUT_CLASS}
                           />
                         </div>

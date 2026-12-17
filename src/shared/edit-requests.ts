@@ -12,6 +12,7 @@ export const numericFields = ['foundedYear', 'memberCount', 'regularAttendanceCo
 const year = z.number().int().min(1000).max(2200).nullable();
 const historyChange = z.object({
   historyId: z.number().int().positive().optional(),
+  role: z.string().trim().min(1).max(1000).optional(),
   startYear: year,
   endYear: z.union([year, z.string().trim().regex(/^(?:\d{4}|nay|hiện nay)$/i)])
     .transform(value => typeof value === 'string' ? (/^\d{4}$/.test(value) ? Number(value) : null) : value)

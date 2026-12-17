@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 import { getUser, removeToken } from "@/lib/auth";
 import { api } from "@/lib/api";
 
+const logoUrl = new URL("../../../logo-httlvn.png", import.meta.url).href;
+
 const navItems = [
   { to: "/", label: "Tổng quan", icon: LayoutDashboard },
   { to: "/churches", label: "Hội Thánh", icon: Church },
@@ -46,9 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Left Sidebar */}
       <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-slate-200/80 bg-white px-4 py-6 z-20">
         <div className="flex items-center gap-3 px-2.5 mb-6">
-          <div className="flex h-10 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
-            <Church className="h-5 w-5" />
-          </div>
+          <img src={logoUrl} alt="HTTLVN" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
           <div>
             <p className="font-bold text-xs tracking-tight text-slate-900 leading-tight">
               Ban Đại diện Tin Lành TP. HCM
@@ -93,9 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Compact Sticky Top Header */}
       <header className="sticky top-0 z-30 flex md:hidden items-center justify-between border-b border-slate-200/80 bg-white/90 backdrop-blur-md px-4 h-14 pt-safe">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
+          <img src={logoUrl} alt="HTTLVN" width={32} height={32} className="h-8 w-8 shrink-0 object-contain" />
           <span className="font-bold text-sm tracking-tight">
             Ban Đại diện Tin Lành TP. HCM
           </span>

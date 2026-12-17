@@ -43,20 +43,21 @@ export function PastorDetailContent({
   onChurchClick: (churchId: number | null) => void;
 }) {
   const ongoingHistories = (person?.histories ?? []).filter(history => history.endYear === null);
-  const currentPositions: { historyId?: number; workplace: string; startYear: number | null; endYear: number | null }[] = ongoingHistories.map(history => ({
+  const currentPositions: { historyId?: number; role: string; workplace: string; startYear: number | null; endYear: number | null }[] = ongoingHistories.map(history => ({
     historyId: history.id,
+    role: history.title,
     workplace: history.workplace,
     startYear: history.startYear,
     endYear: history.endYear,
   }));
   const workplaceKey = (name: string) => name.trim().toLowerCase().replace(/^(hội thánh|chi hội|hội nhánh|điểm nhóm|church)\s+/i, '');
   for (const assignment of person?.assignments ?? []) {
-    if (!currentPositions.some(position => workplaceKey(position.workplace) === workplaceKey(assignment.churchName))) {
-      currentPositions.push({ workplace: assignment.churchName, startYear: null, endYear: null });
+    if (!currentPositions.some(position => workplaceKey(position.workplace) === workplaceKey(assignment.churchName) && position.role === assignment.role)) {
+      currentPositions.push({ role: assignment.role, workplace: assignment.churchName, startYear: null, endYear: null });
     }
   }
   if (!currentPositions.length && person?.tenNhiemSo?.trim()) {
-    currentPositions.push({ workplace: person.tenNhiemSo.trim(), startYear: null, endYear: null });
+    currentPositions.push({ role: person.chucVu ?? "", workplace: person.tenNhiemSo.trim(), startYear: null, endYear: null });
   }
   const skeleton = (className: string) => (
     <div
