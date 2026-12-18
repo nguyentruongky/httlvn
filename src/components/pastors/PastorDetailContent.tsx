@@ -179,7 +179,13 @@ function SectionHeading({
   );
 }
 
-function PersonalInfoSection({ person }: { person: PastorItem }) {
+function PersonalInfoSection({
+  person,
+  loading,
+}: {
+  person: PastorItem;
+  loading: boolean;
+}) {
   const hasAnyInfo = Boolean(person.namSinh || person.phone || person.email);
 
   return (
@@ -188,7 +194,13 @@ function PersonalInfoSection({ person }: { person: PastorItem }) {
         icon={<UserRound className="h-3.5 w-3.5 text-indigo-600" />}
         title="Thông tin cá nhân"
       />
-      {hasAnyInfo && (
+      {loading && !hasAnyInfo ? (
+        <div className="flex flex-col items-start gap-2" aria-label="Đang tải thông tin cá nhân">
+          <SkeletonBlock className="h-3 w-24" />
+          <SkeletonBlock className="h-3 w-40" />
+          <SkeletonBlock className="h-3 w-48" />
+        </div>
+      ) : hasAnyInfo && (
         <div className="flex flex-col items-start gap-2">
           {person.namSinh && (
             <span className="text-xs text-slate-600 leading-tight">
@@ -399,7 +411,7 @@ export function PastorDetailContent({
         />
       )}
 
-      <PersonalInfoSection person={person} />
+      <PersonalInfoSection person={person} loading={loading} />
 
       {showAssignmentsAndHistory && (
         <>

@@ -58,6 +58,69 @@
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+@keyframes sheet-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheet-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes sheet-content-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes sheet-content-out {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+.responsive-sheet-overlay[data-state="open"] {
+  animation: sheet-overlay-in 220ms ease-out;
+}
+
+.responsive-sheet-overlay[data-state="closed"] {
+  animation: sheet-overlay-out 180ms ease-in;
+}
+
+.responsive-sheet-content[data-state="open"] {
+  animation: sheet-content-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.responsive-sheet-content[data-state="closed"] {
+  animation: sheet-content-out 200ms ease-in;
+}
+
+@media (min-width: 768px) {
+  @keyframes sheet-dialog-in {
+    from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+
+  @keyframes sheet-dialog-out {
+    from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    to { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+  }
+
+  .responsive-sheet-content[data-state="open"] {
+    animation: sheet-dialog-in 220ms ease-out;
+  }
+
+  .responsive-sheet-content[data-state="closed"] {
+    animation: sheet-dialog-out 180ms ease-in;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .responsive-sheet-overlay,
+  .responsive-sheet-content {
+    animation-duration: 0.01ms !important;
+  }
+}
+
 .pt-safe {
   padding-top: env(safe-area-inset-top);
 }

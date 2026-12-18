@@ -1,7 +1,4 @@
-import { Search, MoreVertical } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/form";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { DirectorySearchBar } from "@/components/details/DirectorySearchBar";
 import { cn } from "@/lib/utils";
 import { ChurchListCard } from "@/components/churches/ChurchListCard";
 import type { useChurchesPageModel } from "@/hooks/use-churches-page-model";
@@ -9,7 +6,7 @@ import type { useChurchesPageModel } from "@/hooks/use-churches-page-model";
 type Model = ReturnType<typeof useChurchesPageModel>;
 
 export function ChurchDirectoryView({ model }: { model: Model }) {
-  const { queryClient, openChurch, setRegionFilter, setFormFilter, search, handleSearchChange, totalChurches, menuOpen, setMenuOpen, exportToExcel, printList, regionFilter, formFilter, isPending, isFetching, churchList, loadMoreRef } = model;
+  const { queryClient, openChurch, setRegionFilter, setFormFilter, search, handleSearchChange, totalChurches, regionFilter, formFilter, isPending, isFetching, churchList, loadMoreRef } = model;
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-4">
@@ -23,54 +20,13 @@ export function ChurchDirectoryView({ model }: { model: Model }) {
           </p>
         </div>
 
-        <Button size="icon" variant="outline" onClick={() => setMenuOpen(true)}>
-          <MoreVertical className="h-5 w-5" />
-        </Button>
       </div>
 
-      {/* Action Menu */}
-      <ResponsiveSheet
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
-        title="Hành động"
-      >
-        <div className="space-y-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              exportToExcel();
-              setMenuOpen(false);
-            }}
-            className="w-full text-left justify-between"
-          >
-            <span>Xuất Excel</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              printList();
-              setMenuOpen(false);
-            }}
-            className="w-full text-left justify-between"
-          >
-            <span>In danh sách</span>
-          </Button>
-        </div>
-      </ResponsiveSheet>
-
-      {/* Search Bar */}
-      <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-        <Input
-          type="search"
-          value={search}
-          onChange={handleSearchChange}
-          placeholder="Tìm tên Hội Thánh, Mục sư quản nhiệm, phường/xã mới hoặc địa chỉ..."
-          className="pl-10"
-        />
-      </div>
+      <DirectorySearchBar
+        value={search}
+        onChange={handleSearchChange}
+        placeholder="Tìm tên Hội Thánh, Mục sư quản nhiệm, phường/xã mới hoặc địa chỉ..."
+      />
 
       {/* Region & Form Filter Pills */}
       <div className="space-y-2">

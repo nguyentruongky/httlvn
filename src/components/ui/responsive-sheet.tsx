@@ -54,6 +54,25 @@ export function ResponsiveSheet({
   nested = false,
   showCloseButton = true,
 }: ResponsiveSheetProps) {
+  const [visible, setVisible] = React.useState(open);
+  const closing = React.useRef(false);
+  React.useEffect(() => {
+    if (open) {
+      closing.current = false;
+      setVisible(true);
+    } else {
+      setVisible(false);
+    }
+  }, [open]);
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      setVisible(true);
+      onOpenChange(true);
+    } else if (!closing.current) {
+      closing.current = true;
+      setVisible(false);
+    }
+  };
   const [headerActionTarget, setHeaderActionTarget] = React.useState<HTMLDivElement | null>(null);
   const [bodyReplacementTarget, setBodyReplacementTarget] = React.useState<HTMLDivElement | null>(null);
   const [bodyReplaced, setBodyReplaced] = React.useState(false);
@@ -61,14 +80,20 @@ export function ResponsiveSheet({
   return (
     <BodyReplacementContext.Provider value={bodyReplacement}>
       <HeaderActionContext.Provider value={headerActionTarget}>
-        <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+        <DialogPrimitive.Root open={visible} onOpenChange={handleOpenChange}>
           <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay
-              className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs"
+              className="responsive-sheet-overlay fixed inset-0 bg-slate-950/45 backdrop-blur-xs"
               style={{ zIndex: nested ? 60 : 40 }}
             />
             <DialogPrimitive.Content
-              className="fixed inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-xl md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl"
+              className="responsive-sheet-content fixed inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-xl md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl"
+              onAnimationEnd={(event) => {
+                if (event.target === event.currentTarget && event.currentTarget.dataset.state === "closed" && closing.current) {
+                  closing.current = false;
+                  onOpenChange(false);
+                }
+              }}
               style={{
                 zIndex: nested ? 70 : 50,
                 maxHeight: `min(${maxHeight ?? '90dvh'}, 95dvh)`,

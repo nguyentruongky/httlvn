@@ -69,7 +69,13 @@ export function EditRequestForm({
   values: Record<string, unknown>;
   headerAction?: boolean;
   initialPastors?: { id: number | null; name: string; role: string }[];
-  initialPositions?: { historyId?: number; role: string; workplace: string; startYear: number | null; endYear: number | null }[];
+  initialPositions?: {
+    historyId?: number;
+    role: string;
+    workplace: string;
+    startYear: number | null;
+    endYear: number | null;
+  }[];
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -227,9 +233,17 @@ export function EditRequestForm({
 
           if (targetType === "pastor") {
             const validHistories = histories
-              .filter(h => {
-                const original = originalHistories.current.find(item => item.id === h.id);
-                return !original || h.startYear.trim() !== original.startYear || h.endYear.trim() !== original.endYear || h.churchOrOrgName.trim() !== original.churchOrOrgName || h.role.trim() !== original.role;
+              .filter((h) => {
+                const original = originalHistories.current.find(
+                  (item) => item.id === h.id,
+                );
+                return (
+                  !original ||
+                  h.startYear.trim() !== original.startYear ||
+                  h.endYear.trim() !== original.endYear ||
+                  h.churchOrOrgName.trim() !== original.churchOrOrgName ||
+                  h.role.trim() !== original.role
+                );
               })
               .map((h) => ({
                 ...(h.historyId ? { historyId: h.historyId } : {}),
@@ -244,7 +258,8 @@ export function EditRequestForm({
                 (h) =>
                   h.startYear !== null ||
                   h.endYear !== null ||
-                  h.churchOrOrgName !== null || h.role !== "",
+                  h.churchOrOrgName !== null ||
+                  h.role !== "",
               );
 
             if (validHistories.length > 0) {
@@ -275,14 +290,18 @@ export function EditRequestForm({
                 validPastorUpdates;
             }
             const removedPastors = originalPastors.current
-              .filter(original => !churchPastors.some(item => item.id === original.id))
-              .map(original => ({
+              .filter(
+                (original) =>
+                  !churchPastors.some((item) => item.id === original.id),
+              )
+              .map((original) => ({
                 pastorId: original.pastorId,
                 pastorName: original.pastorName,
                 role: original.role,
               }));
             if (removedPastors.length) {
-              (changes as Record<string, unknown>).pastorRemovals = removedPastors;
+              (changes as Record<string, unknown>).pastorRemovals =
+                removedPastors;
             }
           }
 
@@ -417,17 +436,18 @@ export function EditRequestForm({
                 </p>
               </div>
 
-              <div className={targetType === "pastor"
-                ? "grid grid-cols-2 gap-4 md:gap-x-5"
-                : "grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-x-5 md:gap-y-4"}>
+              <div
+                className={
+                  targetType === "pastor"
+                    ? "grid grid-cols-2 gap-4 md:gap-x-5"
+                    : "grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-x-5 md:gap-y-4"
+                }
+              >
                 {fieldEntries.map(([key, label]) => {
                   const isNumeric = numericFields.includes(key);
 
                   return (
-                    <div
-                      key={key}
-                      className="min-w-0"
-                    >
+                    <div key={key} className="min-w-0">
                       <Label
                         htmlFor={`${id}-${key}`}
                         className="block text-xs font-medium text-slate-700"
@@ -534,7 +554,9 @@ export function EditRequestForm({
                           <RoleSelect
                             id={`${id}-cp-role-${item.id}`}
                             value={item.role}
-                            onChange={role => updateChurchPastorRow(item.id, "role", role)}
+                            onChange={(role) =>
+                              updateChurchPastorRow(item.id, "role", role)
+                            }
                             className={FLAT_INPUT_CLASS}
                           />
                         </div>
@@ -563,7 +585,8 @@ export function EditRequestForm({
                     2. Quá trình hầu việc Chúa
                   </h4>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Cập nhật nhiệm sở hiện tại hoặc thêm giai đoạn hầu việc Chúa.
+                    Cập nhật nhiệm sở hiện tại hoặc thêm giai đoạn hầu việc
+                    Chúa.
                   </p>
                 </div>
 
@@ -637,13 +660,18 @@ export function EditRequestForm({
                         </div>
 
                         <div className="col-span-2 min-w-0">
-                          <Label htmlFor={`${id}-hist-role-${item.id}`} className="block text-xs font-medium text-slate-700">
+                          <Label
+                            htmlFor={`${id}-hist-role-${item.id}`}
+                            className="block text-xs font-medium text-slate-700"
+                          >
                             Chức vụ
                           </Label>
                           <RoleSelect
                             id={`${id}-hist-role-${item.id}`}
                             value={item.role}
-                            onChange={role => updateHistoryRow(item.id, "role", role)}
+                            onChange={(role) =>
+                              updateHistoryRow(item.id, "role", role)
+                            }
                             className={FLAT_INPUT_CLASS}
                           />
                         </div>
@@ -706,10 +734,10 @@ export function EditRequestForm({
         >
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             disabled={busy}
             onClick={handleClose}
-            className="h-10 w-full rounded-lg border-slate-300 bg-white text-sm font-medium text-slate-700 shadow-none hover:bg-slate-50 md:w-auto md:px-5"
+            className="h-10 w-full rounded-lg  bg-white text-sm font-medium text-slate-400 shadow-none hover:bg-slate-50 md:w-auto md:px-5"
           >
             Hủy
           </Button>

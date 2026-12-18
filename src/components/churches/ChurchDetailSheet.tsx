@@ -140,20 +140,23 @@ export function ChurchDetailSheet(props: any) {
                     <p className="text-[11px] font-semibold uppercase text-indigo-600 tracking-wider leading-none mb-2">
                       Địa chỉ sau sáp nhập 2026
                     </p>
-                    <p className="text-sm font-medium text-slate-900 leading-tight">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm font-medium text-slate-900 leading-tight">
                       {selectedChurch.newAddress ? (
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.newAddress)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="cursor-pointer"
-                        >
-                          {selectedChurch.newAddress}
-                        </a>
+                        <>
+                          <span>{selectedChurch.newAddress}</span>
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.newAddress)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-600 hover:underline"
+                          >
+                            Xem bản đồ
+                          </a>
+                        </>
                       ) : (
                         "—"
                       )}
-                    </p>
+                    </div>
                   </div>
 
                   {selectedChurch.oldAddress && (
@@ -161,16 +164,17 @@ export function ChurchDetailSheet(props: any) {
                       <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-2">
                         Địa chỉ cũ
                       </p>
-                      <p className="mt-1 text-sm text-slate-700 leading-tight">
+                      <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-slate-700 leading-tight">
+                        <span>{selectedChurch.oldAddress}</span>
                         <a
                           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.oldAddress)}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="cursor-pointer"
+                          className="font-medium text-indigo-600 hover:underline"
                         >
-                          {selectedChurch.oldAddress}
+                          Xem bản đồ
                         </a>
-                      </p>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -180,8 +184,8 @@ export function ChurchDetailSheet(props: any) {
                 selectedChurch.form === "Hội nhánh" ||
                 selectedChurch.form === "Điểm nhóm") && (
                 <div className="grid grid-cols-3 gap-3">
-                  <div className="rounded-xl bg-slate-50 p-4">
-                    <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-2">
+                  <div className="rounded-xl bg-slate-50 p-4 [container-type:inline-size]">
+                    <p className="whitespace-nowrap text-[clamp(8px,10cqw,11px)] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-2">
                       Năm thành lập
                     </p>
                     <p className="text-base font-bold text-slate-900 flex items-center gap-1.5 leading-tight">

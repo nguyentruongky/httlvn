@@ -4,11 +4,9 @@ import {
   useDetailPopups,
   type PastorPreview,
 } from "@/components/details/detail-popup-context";
-import { Search } from "lucide-react";
 import { api } from "@/lib/api";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { Input } from "@/components/ui/form";
+import { DirectorySearchBar } from "@/components/details/DirectorySearchBar";
 import { displayPastorName } from "@/lib/utils";
 import { PastorListCard } from "@/components/pastors/PastorListCard";
 import {
@@ -82,8 +80,6 @@ export function PastorPage({
   const { selectedPerson, setSelectedPerson, detailError, detailLoading } =
     usePastorDetail(pastor);
   const [selectedOrganization, setSelectedOrganization] = useState<any>(null);
-  const [scrollY, setScrollY] = useState(0);
-  const isMobile = useMediaQuery("(max-width: 767px)");
   const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
@@ -113,11 +109,7 @@ export function PastorPage({
   } = editState;
 
   useEffect(() => {
-    const onScroll = () => setScrollY(window.scrollY);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
     return () => {
-      window.removeEventListener("scroll", onScroll);
       if (debounceTimeout.current) clearTimeout(debounceTimeout.current);
     };
   }, []);
@@ -302,14 +294,7 @@ export function PastorPage({
       <div className="space-y-5">
         {!pastor && (
           <>
-            <div
-              className="will-change-transform"
-              style={{
-                transform: `translateY(${Math.max(-scrollY, -150)}px)`,
-                opacity: Math.max(1 - scrollY / 90, 0),
-                transition: "none",
-              }}
-            >
+            <div>
               <h1 className="text-xl font-bold tracking-tight text-slate-900 leading-tight">
                 Danh Bộ Giáo Phẩm ({totalPastors})
               </h1>
@@ -319,20 +304,11 @@ export function PastorPage({
               </p>
             </div>
 
-            <div
-              className={`sticky z-20 ${isMobile ? "top-14" : "top-4"} pb-2 rounded-xl`}
-            >
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input
-                  type="search"
-                  value={search}
-                  onChange={handleSearchChange}
-                  placeholder="Tìm tên Mục sư, Truyền đạo, số điện thoại hoặc Hội Thánh..."
-                  className="pl-10 text-xs"
-                />
-              </div>
-            </div>
+            <DirectorySearchBar
+              value={search}
+              onChange={handleSearchChange}
+              placeholder="Tìm tên Mục sư, Truyền đạo, số điện thoại hoặc Hội Thánh..."
+            />
 
             {isPending && pastorList.length === 0 ? (
               <div className="space-y-3">

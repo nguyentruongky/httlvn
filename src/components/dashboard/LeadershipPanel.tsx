@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useDetailPopups } from "@/components/details/detail-popup-context";
 import {
   zoneCodeFromNumber,
   type ZoneInteractions,
@@ -36,6 +37,7 @@ export function LeadershipPanel({
   onHoverZone,
   onToggleZone,
 }: { members: LeadershipMember[] } & ZoneInteractions) {
+  const { openPastor } = useDetailPopups();
   if (members.length === 0) return null;
 
   return (
@@ -55,6 +57,7 @@ export function LeadershipPanel({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {members.map((member) => {
           const { zoneNumber, duties, roleTag } = parseMember(member);
+          const pastorName = member.name.replace(/^Mục sư\s+/i, "");
           const isZoneLeader = zoneNumber !== null;
           const highlighted = isZoneLeader && activeZone === zoneNumber;
 
@@ -65,17 +68,19 @@ export function LeadershipPanel({
                 isZoneLeader ? () => onHoverZone(zoneNumber) : undefined
               }
               onMouseLeave={isZoneLeader ? () => onHoverZone(null) : undefined}
-              onClick={
-                isZoneLeader
-                  ? (event) => {
-                      event.stopPropagation();
-                      onToggleZone(zoneNumber);
-                    }
-                  : undefined
-              }
+              onClick={() => openPastor({ name: pastorName })}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  openPastor({ name: pastorName });
+                }
+              }}
+              role="button"
+              tabIndex={0}
+              aria-label={`Xem thông tin ${member.name}`}
               className={cn(
-                "min-w-0 rounded-xl border border-slate-200 bg-white p-4 transition-all duration-200",
-                isZoneLeader && "cursor-pointer hover:border-slate-300",
+                "min-w-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-4 transition-all duration-200 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
                 highlighted &&
                   "-translate-y-0.5 border-indigo-400 bg-indigo-50/50 ring-2 ring-indigo-500/15",
               )}
@@ -99,9 +104,17 @@ export function LeadershipPanel({
                   </span>
                 ))}
                 {zoneNumber && (
-                  <span className="ml-auto rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-500">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onToggleZone(zoneNumber);
+                    }}
+                    className="ml-auto rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-500 hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    aria-label={`Chọn khu vực ${zoneNumber}`}
+                  >
                     KV {zoneCodeFromNumber(zoneNumber)}
-                  </span>
+                  </button>
                 )}
               </div>
             </div>

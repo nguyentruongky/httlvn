@@ -90,16 +90,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      {/* Mobile Compact Sticky Top Header */}
-      <header className="sticky top-0 z-30 flex md:hidden items-center justify-between border-b border-slate-200/80 bg-white/90 backdrop-blur-md px-4 h-14 pt-safe">
-        <div className="flex items-center gap-2.5">
-          <img src={logoUrl} alt="HTTLVN" width={32} height={32} className="h-8 w-8 shrink-0 object-contain" />
-          <span className="font-bold text-sm tracking-tight">
-            Ban Đại diện Tin Lành TP. HCM
-          </span>
-        </div>
-      </header>
-
       {/* Main Workspace */}
       <main className="flex-1 md:pl-64 pb-24 md:pb-12">
         <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-8">
