@@ -5,6 +5,7 @@ import {
   Church,
   Layers,
   UserCheck,
+  HeartHandshake,
   ShieldCheck,
   LogOut,
   CalendarDays,
@@ -20,6 +21,7 @@ const navItems = [
   { to: "/churches", label: "Hội Thánh", icon: Church },
   // { to: "/departments", label: "Ban ngành", icon: Layers },
   { to: "/giao-pham", label: "Giáo phẩm", icon: UserCheck },
+  { to: "/muc-vu", label: "Mục vụ", icon: HeartHandshake },
   { to: "/calendar", label: "Lịch", icon: CalendarDays },
 ] as const;
 
@@ -59,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className="flex-1 space-y-1.5">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.to;
+            const active = pathname === item.to || (item.to === "/muc-vu" && pathname.startsWith("/muc-vu/"));
             return (
               <Link
                 key={item.to}
@@ -101,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav className="fixed bottom-0 inset-x-0 z-30 flex md:hidden items-center justify-around border-t border-slate-200/80 bg-white/95 backdrop-blur-md h-16 pb-safe">
         {visibleNavItems.map((item) => {
           const Icon = item.icon;
-          const active = pathname === item.to;
+          const active = pathname === item.to || (item.to === "/muc-vu" && pathname.startsWith("/muc-vu/"));
           return (
             <Link
               key={item.to}

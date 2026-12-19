@@ -8,6 +8,7 @@ export const pastorFields = {
   title: 'Chức danh', namSinh: 'Năm sinh', phone: 'Điện thoại', email: 'Email',
 };
 export const pastorRoles = ['Quản nhiệm', 'Kiêm nhiệm', 'Đặc trách', 'Phụ tá'] as const;
+export const ministryDepartments = ['Truyền giáo', 'Thanh thiếu nhi', 'Thể thao', 'Cơ Đốc giáo dục', 'Công tác y tế xã hội', 'Công tác phụ nữ'] as const;
 export const numericFields = ['foundedYear', 'memberCount', 'regularAttendanceCount', 'namSinh'];
 const year = z.number().int().min(1000).max(2200).nullable();
 const historyChange = z.object({
@@ -33,6 +34,12 @@ export const churchChanges = z.object({
     pastorName: z.string().trim().min(1).max(200),
     role: z.string().trim().min(1).max(100),
   }).strict()).min(1).max(50).optional(),
+  ministryContact: z.object({
+    department: z.enum(ministryDepartments),
+    personName: z.string().trim().min(1).max(200),
+    email: z.union([z.string().trim().email().max(254), z.literal(''), z.null()]).optional(),
+    phone: z.string().trim().max(50).nullable().optional(),
+  }).strict().optional(),
 }).strict();
 export const pastorChanges = z.object({
   title: z.string().trim().min(1).max(100).optional(),
@@ -55,6 +62,7 @@ const detailLabels: Record<string, string> = {
   startYear: 'Từ năm', endYear: 'Đến năm', churchOrOrgName: 'Nhiệm sở', notes: 'Chức vụ / ghi chú',
   pastorName: 'Giáo phẩm', pastorId: 'Mã giáo phẩm', role: 'Chức vụ', action: 'Thao tác',
   rawAssignmentText: 'Ghi chú', isPrimary: 'Nhiệm sở chính',
+  department: 'Ban mục vụ', personName: 'Họ tên', email: 'Email', phone: 'Điện thoại',
 };
 export function formatChange(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';

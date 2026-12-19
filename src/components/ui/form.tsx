@@ -84,3 +84,37 @@ export const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
   }
 );
 Label.displayName = 'Label';
+
+const fieldLabelClass = 'mb-1 block text-xs font-semibold tracking-wide text-slate-600';
+const fieldControlClass = 'h-11 rounded-md border-slate-200 px-3 text-sm focus-visible:border-indigo-400 focus-visible:ring-1 focus-visible:ring-indigo-300 focus-visible:ring-offset-0';
+
+export function LabeledInput({
+  id,
+  label,
+  className,
+  ...props
+}: InputProps & { label: React.ReactNode; className?: string }) {
+  return (
+    <div className="min-w-0">
+      <Label htmlFor={id} className={fieldLabelClass}>{label}</Label>
+      <Input id={id} className={cn(fieldControlClass, className)} {...props} />
+    </div>
+  );
+}
+
+export function LabeledSelect({
+  id,
+  label,
+  className,
+  children,
+  ...props
+}: SelectProps & { label: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <Label htmlFor={id} className={fieldLabelClass}>{label}</Label>
+      <Select id={id} className={cn(fieldControlClass, className)} {...props}>
+        {children}
+      </Select>
+    </div>
+  );
+}

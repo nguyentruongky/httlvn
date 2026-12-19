@@ -31,6 +31,10 @@ function describeChanges(request: RequestRow): string {
         return `- ${pastor.pastorName} (chức vụ hiện tại: ${pastor.role})`;
       }).join('\n')}`;
     }
+    if (field === 'ministryContact' && value && typeof value === 'object') {
+      const contact = value as Record<string, unknown>;
+      return `Người phụ trách mục vụ (${formatChange(contact.department)}):\n- Họ tên: ${formatChange(contact.personName)}\n- Email: ${formatChange(contact.email)}\n- Điện thoại: ${formatChange(contact.phone)}`;
+    }
     if (field === 'pastorHistories' && Array.isArray(value)) {
       return `Thêm quá trình hầu việc Chúa:\n${value.map(item => {
         const history = item as Record<string, unknown>;
@@ -144,6 +148,33 @@ export const editRequestsRoute = new Hono()
     catch (error) { console.error('[Edit request notification]', request.id, error); }
     return c.json({ id: request.id, notificationSent }, 201);
   })
+  .get('/ministry-contacts', async c => {
+    if (!db) return c.json({ contacts: [] }, 503);
+    const rows = await db.select({
+      requestId: editRequests.id,
+      targetId: editRequests.targetId,
+      churchName: churches.name,
+      changes: editRequests.changes,
+    }).from(editRequests)
+      .innerJoin(churches, eq(editRequests.targetId, churches.id))
+      .where(and(eq(editRequests.targetType, 'church'), eq(editRequests.status, 'approved')))
+      .orderBy(desc(editRequests.reviewedAt), desc(editRequests.id));
+    const contacts = rows.flatMap(row => {
+      const contact = row.changes.ministryContact;
+      if (!contact || typeof contact !== 'object' || Array.isArray(contact)) return [];
+      const entry = contact as Record<string, unknown>;
+      return [{
+        requestId: row.requestId,
+        churchId: row.targetId,
+        church: row.churchName,
+        department: entry.department,
+        name: entry.personName,
+        email: entry.email || null,
+        phone: entry.phone || null,
+      }];
+    });
+    return c.json({ contacts });
+  })
   .get('/', requireAdmin(), zValidator('query', listSchema), async c => {
     const { status, page } = c.req.valid('query');
     const rows = await db!.select().from(editRequests).where(eq(editRequests.status, status))
@@ -186,7 +217,8 @@ export const editRequestsRoute = new Hono()
           if (JSON.stringify(canonicalValue(actual)) !== JSON.stringify(canonicalValue(value))) fail('Thông tin gốc đã thay đổi. Vui lòng từ chối yêu cầu và gửi lại với dữ liệu mới.');
         }
         if (request.targetType === 'church') {
-          const { pastorUpdates, pastorRemovals, ...changes } = churchChanges.parse(parsed.data);
+          const { pastorUpdates, pastorRemovals, ministryContact: _ministryContact, ...changes } = churchChanges.parse(parsed.data);
+          void _ministryContact;
           if (Object.keys(changes).length) await tx.update(churches).set(changes).where(eq(churches.id, request.targetId));
           for (const removal of pastorRemovals ?? []) {
             const condition = and(

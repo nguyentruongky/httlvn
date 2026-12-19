@@ -32,6 +32,15 @@
   --ring-offset-width: 2px;
 }
 
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @layer base {
   :root {
     --safe-bottom: env(safe-area-inset-bottom, 0px);

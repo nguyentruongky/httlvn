@@ -41,6 +41,7 @@ interface ResponsiveSheetProps {
   maxHeight?: string;
   nested?: boolean;
   showCloseButton?: boolean;
+  desktopPosition?: "center" | "top";
 }
 
 export function ResponsiveSheet({
@@ -53,6 +54,7 @@ export function ResponsiveSheet({
   maxHeight,
   nested = false,
   showCloseButton = true,
+  desktopPosition = "center",
 }: ResponsiveSheetProps) {
   const [visible, setVisible] = React.useState(open);
   const closing = React.useRef(false);
@@ -87,7 +89,7 @@ export function ResponsiveSheet({
               style={{ zIndex: nested ? 60 : 40 }}
             />
             <DialogPrimitive.Content
-              className="responsive-sheet-content fixed inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-xl md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-full md:max-w-lg md:rounded-2xl"
+              className={`responsive-sheet-content fixed inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-xl md:inset-x-auto md:bottom-auto md:left-1/2 md:w-full md:max-w-lg md:rounded-2xl ${desktopPosition === "top" ? "md:top-6" : "md:top-1/2"}`}
               onAnimationEnd={(event) => {
                 if (event.target === event.currentTarget && event.currentTarget.dataset.state === "closed" && closing.current) {
                   closing.current = false;
@@ -98,7 +100,7 @@ export function ResponsiveSheet({
                 zIndex: nested ? 70 : 50,
                 maxHeight: `min(${maxHeight ?? '90dvh'}, 95dvh)`,
                 ...(typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches
-                  ? { transform: "translate(-50%, -50%)" }
+                  ? { transform: desktopPosition === "center" ? "translate(-50%, -50%)" : "translateX(-50%)" }
                   : {}),
               }}
             >

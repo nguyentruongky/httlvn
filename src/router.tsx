@@ -12,6 +12,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { ChurchesPage } from "./pages/ChurchesPage";
 import { DepartmentsPage } from "./pages/DepartmentsPage";
 import { PastorPage } from "./pages/PastorPage";
+import { MinistryPage } from "./pages/MinistryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordResetPage";
@@ -54,6 +55,12 @@ const pastorRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/giao-pham",
   component: PastorPage,
+});
+
+const ministryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/muc-vu",
+  component: MinistryPage,
 });
 
 const lessonsRoute = createRoute({
@@ -117,6 +124,7 @@ const routeTree = rootRoute.addChildren([
   churchDetailRoute,
   departmentsRoute,
   pastorRoute,
+  ministryRoute,
   lessonsRoute,
   lessonDetailRoute,
   bibleOverviewRoute,
