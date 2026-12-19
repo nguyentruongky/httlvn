@@ -6,7 +6,21 @@ import type { useChurchesPageModel } from "@/hooks/use-churches-page-model";
 type Model = ReturnType<typeof useChurchesPageModel>;
 
 export function ChurchDirectoryView({ model }: { model: Model }) {
-  const { queryClient, openChurch, setRegionFilter, setFormFilter, search, handleSearchChange, totalChurches, regionFilter, formFilter, isPending, isFetching, churchList, loadMoreRef } = model;
+  const {
+    queryClient,
+    openChurch,
+    setRegionFilter,
+    setFormFilter,
+    search,
+    handleSearchChange,
+    totalChurches,
+    regionFilter,
+    formFilter,
+    isPending,
+    isFetching,
+    churchList,
+    loadMoreRef,
+  } = model;
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-4">
@@ -15,11 +29,9 @@ export function ChurchDirectoryView({ model }: { model: Model }) {
             Danh bộ Hội Thánh ({totalChurches})
           </h1>
           <p className="text-sm text-slate-500 mt-1 leading-snug">
-            Chi hội, Hội nhánh & Điểm nhóm trực thuộc - Kèm địa chỉ cũ & sau sáp
-            nhập 2026
+            Chi hội, Hội nhánh & Điểm nhóm trực thuộc
           </p>
         </div>
-
       </div>
 
       <DirectorySearchBar

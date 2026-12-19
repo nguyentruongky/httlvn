@@ -41,17 +41,14 @@ export function LeadershipPanel({
   if (members.length === 0) return null;
 
   return (
-    <section
-      aria-label="Ban Đại diện Tin Lành TP.HCM"
-      className="space-y-3.5"
-    >
-      <div className="flex items-center gap-3">
-        <h2 className="min-w-0 text-lg font-bold text-slate-900 break-words sm:text-xl">
+    <section aria-label="Ban Đại diện Tin Lành TP.HCM" className="space-y-3.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="min-w-0 text-lg font-bold text-slate-900 wrap-break-word sm:text-xl">
           Ban Đại diện Tin Lành TP.HCM
         </h2>
-        <span className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-          {members.length} thành viên
-        </span>
+        <p className="inline-flex shrink-0 items-center rounded-full border border-indigo-100 bg-indigo-50 px-2.5 py-1 text-xs font-semibold tracking-wide text-indigo-700">
+          Nhiệm kỳ 2027-2028
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

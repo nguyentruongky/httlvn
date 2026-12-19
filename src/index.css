@@ -96,21 +96,21 @@
 
 @media (min-width: 768px) {
   @keyframes sheet-dialog-in {
-    from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
-    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    from { opacity: 0; translate: 0 8px; scale: 0.97; }
+    to { opacity: 1; translate: 0 0; scale: 1; }
   }
 
   @keyframes sheet-dialog-out {
-    from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    to { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+    from { opacity: 1; translate: 0 0; scale: 1; }
+    to { opacity: 0; translate: 0 8px; scale: 0.97; }
   }
 
   .responsive-sheet-content[data-state="open"] {
-    animation: sheet-dialog-in 220ms ease-out;
+    animation: sheet-dialog-in 220ms ease-out both;
   }
 
   .responsive-sheet-content[data-state="closed"] {
-    animation: sheet-dialog-out 180ms ease-in;
+    animation: sheet-dialog-out 180ms ease-in both;
   }
 }
 
