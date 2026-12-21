@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { serveStatic } from "hono/bun";
+import { searchRoute } from "./routes/search";
 import { dashboardRoute } from "./routes/dashboard";
 import { churchesRoute } from "./routes/churches";
 import { departmentsRoute } from "./routes/departments";
@@ -42,6 +43,7 @@ const routes = app
   .route("/edit-requests", editRequestsRoute)
   .route("/auth", authRoute)
   .route("/dashboard", dashboardRoute)
+  .route("/search", searchRoute)
   .route("/churches", churchesRoute)
   .route("/departments", departmentsRoute)
   .route("/giao-pham", pastorRoute)

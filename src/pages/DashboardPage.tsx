@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Church, Users, UserCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import { LEADERSHIP_MEMBERS } from "@/shared/leadership";
+import { HomeSearch } from "@/components/dashboard/HomeSearch";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { KpiStatCard } from "@/components/dashboard/KpiStatCard";
 import { LeadershipPanel } from "@/components/dashboard/LeadershipPanel";
@@ -22,6 +23,7 @@ function readDashboardCache() {
 }
 
 export function DashboardPage() {
+  const [searching, setSearching] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
     queryFn: async () => {
@@ -66,7 +68,9 @@ export function DashboardPage() {
 
   return (
     <div className="font-inter space-y-6 sm:space-y-8">
-      <DashboardHeader />
+      {!searching && <DashboardHeader />}
+      <HomeSearch onSearchModeChange={setSearching} />
+      {!searching && (<>
 
       {/* KPI Summary Row */}
       <section aria-label="Chỉ số tổng quan" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -113,6 +117,7 @@ export function DashboardPage() {
         onHoverZone={setHoveredZone}
         onToggleZone={toggleZone}
       />
+      </>)}
     </div>
   );
 }

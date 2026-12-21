@@ -138,6 +138,22 @@ SPACE_AFTER_OPEN_BRACKET_RE = re.compile(r"([(\[{])\s+")
 SPACE_BEFORE_CLOSING_QUOTE_RE = re.compile(r"\s+([”’])")
 SPACE_AFTER_OPENING_QUOTE_RE = re.compile(r"([“‘])\s+")
 
+# Case normalization rules for recurring Vietnamese terms
+CASE_RULES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"(?<!\w)kinh[ \t\r\n]+thánh(?!\w)", re.IGNORECASE), "Kinh Thánh"),
+    (re.compile(r"(?<!\w)hội[ \t\r\n]+thánh(?!\w)", re.IGNORECASE), "Hội Thánh"),
+]
+
+
+def normalize_term_casing(text: str) -> str:
+    """Normalize casing for 'Kinh Thánh' and 'Hội Thánh'."""
+    if not text:
+        return ""
+    result = text
+    for pattern, replacement in CASE_RULES:
+        result = pattern.sub(replacement, result)
+    return result
+
 
 def format_text(text: str) -> str:
     """Fix stray spaces before punctuation/closing brackets and after opening brackets/quotes."""
@@ -148,6 +164,7 @@ def format_text(text: str) -> str:
     cleaned = SPACE_AFTER_OPEN_BRACKET_RE.sub(r"\1", cleaned)
     cleaned = SPACE_BEFORE_CLOSING_QUOTE_RE.sub(r"\1", cleaned)
     cleaned = SPACE_AFTER_OPENING_QUOTE_RE.sub(r"\1", cleaned)
+    cleaned = normalize_term_casing(cleaned)
     return cleaned.strip()
 
 
@@ -621,8 +638,8 @@ def make_row(
     default_lesson_type: str = DEFAULT_LESSON_TYPE,
 ) -> tuple[Any, ...]:
     lesson_id = required_text(record, "id", index)
-    title = required_text(record, "title", index)
-    content = required_text(record, "content", index)
+    title = normalize_term_casing(required_text(record, "title", index))
+    content = normalize_term_casing(required_text(record, "content", index))
 
     source_url = record.get("source_url")
     if source_url is not None and not isinstance(source_url, str):
@@ -631,12 +648,21 @@ def make_row(
     tags = record.get("tags", [])
     if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
         raise ValueError(f"record {index}: tags must be an array of strings")
+    tags = [normalize_term_casing(tag) for tag in tags]
 
     bible_reference = record.get("bible_reference")
     memorized_verse = record.get("memorized_verse")
     for key, value in (("bible_reference", bible_reference), ("memorized_verse", memorized_verse)):
         if value is not None and not isinstance(value, str):
             raise ValueError(f"record {index}: {key} must be a string or null")
+    if isinstance(bible_reference, str):
+        bible_reference = normalize_term_casing(bible_reference)
+    if isinstance(memorized_verse, str):
+        memorized_verse = normalize_term_casing(memorized_verse)
+
+    questions = record.get("questions")
+    if isinstance(questions, str):
+        questions = normalize_term_casing(questions)
 
     raw_search = record.get("searchText") or record.get("search_text")
     if not isinstance(raw_search, str) or not raw_search.strip():
@@ -658,7 +684,7 @@ def make_row(
         content,
         source_url,
         to_pg_text_array(tags),
-        record.get("questions"),
+        questions,
         search_text,
         lesson_type,
         bible_reference,

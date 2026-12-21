@@ -103,6 +103,22 @@
   animation: sheet-content-out 200ms ease-in;
 }
 
+@media (max-width: 767px) {
+  .mobile-full-screen:has(input:focus, textarea:focus, select:focus) .mobile-full-screen-body {
+    padding-bottom: 45svh;
+  }
+}
+
+@media (max-width: 767px) {
+  .responsive-sheet-content.mobile-full-screen[data-state="open"] {
+    animation: sheet-overlay-in 180ms ease-out;
+  }
+
+  .responsive-sheet-content.mobile-full-screen[data-state="closed"] {
+    animation: sheet-overlay-out 160ms ease-in;
+  }
+}
+
 @media (min-width: 768px) {
   @keyframes sheet-dialog-in {
     from { opacity: 0; translate: 0 8px; scale: 0.97; }

@@ -38,10 +38,15 @@ interface ResponsiveSheetProps {
   titleClassName?: string;
   description?: string;
   children: React.ReactNode;
+  footer?: React.ReactNode;
   maxHeight?: string;
   nested?: boolean;
   showCloseButton?: boolean;
   desktopPosition?: "center" | "top";
+  stableMobileHeight?: boolean;
+  hideHeaderOnMobile?: boolean;
+  scrollFooterOnMobile?: boolean;
+  mobileFullScreen?: boolean;
 }
 
 export function ResponsiveSheet({
@@ -51,10 +56,15 @@ export function ResponsiveSheet({
   titleClassName = "",
   description,
   children,
+  footer,
   maxHeight,
   nested = false,
   showCloseButton = true,
   desktopPosition = "center",
+  stableMobileHeight = false,
+  hideHeaderOnMobile = false,
+  scrollFooterOnMobile = false,
+  mobileFullScreen = false,
 }: ResponsiveSheetProps) {
   const [visible, setVisible] = React.useState(open);
   const closing = React.useRef(false);
@@ -89,7 +99,8 @@ export function ResponsiveSheet({
               style={{ zIndex: nested ? 60 : 40 }}
             />
             <DialogPrimitive.Content
-              className={`responsive-sheet-content fixed inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-xl md:inset-x-auto md:bottom-auto md:left-1/2 md:w-full md:max-w-lg md:rounded-2xl ${desktopPosition === "top" ? "md:top-6" : "md:top-1/2"}`}
+              aria-label={title}
+              className={`responsive-sheet-content fixed flex flex-col border-slate-200 bg-white shadow-xl md:inset-x-auto md:bottom-auto md:left-1/2 md:h-auto md:w-full md:max-w-lg md:overflow-hidden md:rounded-2xl md:border ${mobileFullScreen ? "mobile-full-screen inset-0 h-svh overflow-x-hidden overflow-y-auto overscroll-contain rounded-none border-0" : "inset-x-0 bottom-0 overflow-hidden rounded-t-3xl border"} ${desktopPosition === "top" ? "md:top-6" : "md:top-1/2"}`}
               onAnimationEnd={(event) => {
                 if (event.target === event.currentTarget && event.currentTarget.dataset.state === "closed" && closing.current) {
                   closing.current = false;
@@ -98,13 +109,13 @@ export function ResponsiveSheet({
               }}
               style={{
                 zIndex: nested ? 70 : 50,
-                maxHeight: `min(${maxHeight ?? '90dvh'}, 95dvh)`,
+                maxHeight: mobileFullScreen && typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "none" : `min(${maxHeight ?? '90dvh'}, ${stableMobileHeight ? "95vh" : "95dvh"})`,
                 ...(typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches
                   ? { transform: desktopPosition === "center" ? "translate(-50%, -50%)" : "translateX(-50%)" }
                   : {}),
               }}
             >
-              <header className={bodyReplaced ? "sr-only" : "flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 p-5 md:p-6"}>
+              <header className={`${bodyReplaced ? "sr-only" : "flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 p-5 md:p-6"} ${hideHeaderOnMobile ? "hidden md:flex" : ""}`}>
                 <div className="min-w-0 flex-1">
                   <DialogPrimitive.Title
                     className={`wrap-break-word text-xl font-bold tracking-tight text-slate-900 ${titleClassName}`}
@@ -128,14 +139,39 @@ export function ResponsiveSheet({
                 )}
               </header>
               <div
-                className="min-h-0 flex-auto touch-pan-y overflow-y-auto overscroll-contain p-5 pb-safe md:p-6"
+                className={mobileFullScreen ? "mobile-full-screen-body min-h-0 flex-none overflow-visible p-5 pb-safe md:flex-auto md:touch-pan-y md:overflow-y-auto md:overscroll-contain md:p-6" : "min-h-0 flex-auto touch-pan-y overflow-y-auto overscroll-contain p-5 pb-safe md:p-6"}
                 style={{ WebkitOverflowScrolling: 'touch' }}
               >
                 <div hidden={bodyReplaced} className="space-y-5">
                   {children}
+                  {scrollFooterOnMobile && (
+                    <div className="space-y-3 pb-5 md:hidden">
+                      {description && (
+                        <p className="text-sm leading-snug text-slate-500">
+                          {description}
+                        </p>
+                      )}
+                      {footer}
+                    </div>
+                  )}
                 </div>
                 <div ref={setBodyReplacementTarget} />
               </div>
+              {footer && !scrollFooterOnMobile && (
+                <div className="shrink-0 border-t border-slate-100 bg-white p-4 pb-safe md:p-5">
+                  {hideHeaderOnMobile && description && (
+                    <p className="mb-3 text-sm leading-snug text-slate-500 md:hidden">
+                      {description}
+                    </p>
+                  )}
+                  {footer}
+                </div>
+              )}
+              {footer && scrollFooterOnMobile && (
+                <div className="hidden shrink-0 border-t border-slate-100 bg-white p-4 md:block md:p-5">
+                  {footer}
+                </div>
+              )}
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
         </DialogPrimitive.Root>

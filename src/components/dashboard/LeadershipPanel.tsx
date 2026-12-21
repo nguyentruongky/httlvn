@@ -82,7 +82,7 @@ export function LeadershipPanel({
                   "-translate-y-0.5 border-indigo-400 bg-indigo-50/50 ring-2 ring-indigo-500/15",
               )}
             >
-              <p className="text-base font-bold text-slate-900 leading-snug break-words">
+              <p className="text-base font-bold text-slate-900 leading-snug wrap-break-word">
                 {member.name}
               </p>
 
@@ -95,7 +95,7 @@ export function LeadershipPanel({
                 {duties.map((duty) => (
                   <span
                     key={duty}
-                    className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 break-words"
+                    className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 wrap-break-word"
                   >
                     {duty}
                   </span>

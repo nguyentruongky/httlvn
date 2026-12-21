@@ -9,6 +9,7 @@ import { normalizeSearchQuery } from "@/lib/vietnamese";
 
 type MinistryLeader = {
   name: string;
+  note?: string | null;
   email: string | null;
   phone: string | null;
   church: string;
@@ -24,14 +25,21 @@ type ChurchOption = { id: number; name: string };
 const CHURCH_OPTIONS_CACHE_KEY = "httlvn:ministry-church-options:v1";
 const CHURCH_OPTIONS_CACHE_TTL = 90 * 24 * 60 * 60 * 1000;
 
-function readChurchOptionsCache(): { churches: ChurchOption[]; savedAt: number } | undefined {
+function readChurchOptionsCache():
+  | { churches: ChurchOption[]; savedAt: number }
+  | undefined {
   if (typeof window === "undefined") return undefined;
   try {
     const raw = window.localStorage.getItem(CHURCH_OPTIONS_CACHE_KEY);
     if (!raw) return undefined;
-    const cached = JSON.parse(raw) as { churches?: ChurchOption[]; savedAt?: number };
-    if (!Array.isArray(cached.churches) || typeof cached.savedAt !== "number") return undefined;
-    if (Date.now() - cached.savedAt > CHURCH_OPTIONS_CACHE_TTL) return undefined;
+    const cached = JSON.parse(raw) as {
+      churches?: ChurchOption[];
+      savedAt?: number;
+    };
+    if (!Array.isArray(cached.churches) || typeof cached.savedAt !== "number")
+      return undefined;
+    if (Date.now() - cached.savedAt > CHURCH_OPTIONS_CACHE_TTL)
+      return undefined;
     return { churches: cached.churches, savedAt: cached.savedAt };
   } catch {
     return undefined;
@@ -252,11 +260,16 @@ export function MinistryPage() {
   const [formDepartment, setFormDepartment] = useState(ministries[0].name);
   const [churchId, setChurchId] = useState("");
   const [churchSearch, setChurchSearch] = useState("");
+  const churchFieldRef = useRef<HTMLDivElement>(null);
   const churchSearchRef = useRef<HTMLInputElement>(null);
   const churchSearchFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+  const churchSearchScrollTimer = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [personName, setPersonName] = useState("");
+  const [personNote, setPersonNote] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [formError, setFormError] = useState("");
@@ -266,6 +279,7 @@ export function MinistryPage() {
     [],
   );
   const [persistedChurchOptions] = useState(readChurchOptionsCache);
+
   const churchesQuery = useQuery({
     queryKey: ["ministry-church-options"],
     enabled: formOpen,
@@ -301,6 +315,7 @@ export function MinistryPage() {
       // Storage can be unavailable or full; the in-memory query cache still works.
     }
   }, [churchesQuery.data]);
+
   const selectedMinistry =
     ministries.find(({ name }) => name === selectedName) ?? ministries[0];
   const filteredChurches = churches.filter((church) =>
@@ -309,17 +324,26 @@ export function MinistryPage() {
     ),
   );
 
-  const resetForm = () => {
+  const clearTimers = () => {
     if (churchSearchFocusTimer.current) {
       clearTimeout(churchSearchFocusTimer.current);
       churchSearchFocusTimer.current = null;
     }
+    if (churchSearchScrollTimer.current) {
+      clearTimeout(churchSearchScrollTimer.current);
+      churchSearchScrollTimer.current = null;
+    }
+  };
+
+  const resetForm = () => {
+    clearTimers();
     setFormDepartment(selectedName);
     setDepartmentOptionsOpen(false);
     setChurchOptionsOpen(false);
     setChurchId("");
     setChurchSearch("");
     setPersonName("");
+    setPersonNote("");
     setEmail("");
     setPhone("");
     setFormError("");
@@ -330,13 +354,7 @@ export function MinistryPage() {
     resetForm();
   };
 
-  useEffect(
-    () => () => {
-      if (churchSearchFocusTimer.current)
-        clearTimeout(churchSearchFocusTimer.current);
-    },
-    [],
-  );
+  useEffect(() => () => clearTimers(), []);
 
   useEffect(() => {
     let active = true;
@@ -363,6 +381,50 @@ export function MinistryPage() {
     setFormOpen(true);
   };
 
+  const scrollChurchFieldIntoView = (delay = 0) => {
+    if (churchSearchScrollTimer.current) {
+      clearTimeout(churchSearchScrollTimer.current);
+      churchSearchScrollTimer.current = null;
+    }
+
+    const run = () => {
+      const field = churchFieldRef.current;
+      if (!field) return;
+
+      // Scroll only the nearest scrollable container inside the sheet (never window)
+      let scrollParent: HTMLElement | null = field.parentElement;
+      while (scrollParent) {
+        const style = window.getComputedStyle(scrollParent);
+        if (
+          (style.overflowY === "auto" || style.overflowY === "scroll") &&
+          scrollParent.scrollHeight > scrollParent.clientHeight
+        ) {
+          break;
+        }
+        scrollParent = scrollParent.parentElement;
+      }
+
+      if (scrollParent) {
+        const fieldRect = field.getBoundingClientRect();
+        const parentRect = scrollParent.getBoundingClientRect();
+        const topOffset = 16;
+        const targetTop =
+          scrollParent.scrollTop + (fieldRect.top - parentRect.top) - topOffset;
+        scrollParent.scrollTo({
+          top: Math.max(0, targetTop),
+          behavior: "smooth",
+        });
+      }
+      churchSearchScrollTimer.current = null;
+    };
+
+    if (delay > 0) {
+      churchSearchScrollTimer.current = setTimeout(run, delay);
+    } else {
+      run();
+    }
+  };
+
   const submitMinistryContact = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError("");
@@ -385,6 +447,7 @@ export function MinistryPage() {
             ministryContact: {
               department: formDepartment,
               personName: personName.trim(),
+              note: personNote.trim(),
               email: email.trim(),
               phone: phone.trim(),
             },
@@ -439,7 +502,11 @@ export function MinistryPage() {
             type="button"
             onClick={() => setSelectedName(ministry.name)}
             aria-pressed={selectedName === ministry.name}
-            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${selectedName === ministry.name ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"}`}
+            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+              selectedName === ministry.name
+                ? "border-indigo-600 bg-indigo-600 text-white"
+                : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
+            }`}
           >
             {ministry.name}
           </button>
@@ -462,16 +529,48 @@ export function MinistryPage() {
           {formMessage}
         </p>
       )}
+
       <ResponsiveSheet
         open={formOpen}
         onOpenChange={(open) => (open ? setFormOpen(true) : dismissForm())}
         title="Bổ sung thông tin người phụ trách"
         description="Thông tin sẽ được gửi để quản trị viên duyệt trước khi cập nhật danh sách."
         desktopPosition="top"
-        maxHeight="90dvh"
+        maxHeight="90vh"
+        stableMobileHeight
+        hideHeaderOnMobile
+        scrollFooterOnMobile
+        mobileFullScreen
+        footer={
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              type="submit"
+              form="ministry-contact-form"
+              variant="primary"
+              disabled={submitting}
+              className="w-full sm:w-auto"
+            >
+              <Send className="h-4 w-4" />
+              {submitting ? "Đang gửi…" : "Gửi thông tin"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={submitting}
+              onClick={dismissForm}
+            >
+              Hủy
+            </Button>
+          </div>
+        }
       >
-          <form className="space-y-4 pb-6" onSubmit={submitMinistryContact}>
-          <div className="grid gap-y-6 gap-x-3">
+        <form
+          id="ministry-contact-form"
+          className="space-y-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-0"
+          onSubmit={submitMinistryContact}
+        >
+          <div className="grid gap-x-3 gap-y-6">
+            {/* Department Dropdown */}
             <div className="relative min-w-0">
               <Label
                 htmlFor="ministry-department-toggle"
@@ -490,13 +589,19 @@ export function MinistryPage() {
                 <span>{formDepartment}</span>
                 <ChevronDown
                   aria-hidden="true"
-                  className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${departmentOptionsOpen ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                    departmentOptionsOpen ? "rotate-180" : ""
+                  }`}
                 />
               </button>
               <div
                 id="ministry-department-options"
                 aria-hidden={!departmentOptionsOpen}
-                  className={`absolute inset-x-0 top-full z-30 grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out ${departmentOptionsOpen ? "mt-2 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"}`}
+                className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out sm:absolute sm:inset-x-0 sm:top-full sm:z-30 ${
+                  departmentOptionsOpen
+                    ? "mt-2 grid-rows-[1fr] opacity-100"
+                    : "mt-0 grid-rows-[0fr] opacity-0"
+                }`}
               >
                 <div className="min-h-0 overflow-hidden">
                   <div
@@ -515,7 +620,11 @@ export function MinistryPage() {
                           setFormDepartment(ministry.name);
                           setDepartmentOptionsOpen(false);
                         }}
-                        className={`block min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm last:border-b-0 ${formDepartment === ministry.name ? "bg-indigo-50 font-medium text-indigo-800" : "text-slate-700 hover:bg-slate-50"}`}
+                        className={`block min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm last:border-b-0 ${
+                          formDepartment === ministry.name
+                            ? "bg-indigo-50 font-medium text-indigo-800"
+                            : "text-slate-700 hover:bg-slate-50"
+                        }`}
                       >
                         {ministry.name}
                       </button>
@@ -524,7 +633,9 @@ export function MinistryPage() {
                 </div>
               </div>
             </div>
-            <div className="relative min-w-0">
+
+            {/* Church Search Dropdown */}
+            <div ref={churchFieldRef} className="relative min-w-0">
               <Label
                 htmlFor="ministry-church-toggle"
                 className="mb-1 block text-xs font-semibold tracking-wide text-slate-600"
@@ -539,13 +650,18 @@ export function MinistryPage() {
                 onClick={() => {
                   const nextOpen = !churchOptionsOpen;
                   setChurchOptionsOpen(nextOpen);
-                  if (churchSearchFocusTimer.current)
-                    clearTimeout(churchSearchFocusTimer.current);
+                  clearTimers();
                   if (nextOpen) {
-                    churchSearchFocusTimer.current = setTimeout(() => {
-                      churchSearchRef.current?.focus();
-                      churchSearchFocusTimer.current = null;
-                    }, 500);
+                    scrollChurchFieldIntoView(0);
+                    const isTouchDevice =
+                      typeof window !== "undefined" &&
+                      window.matchMedia("(pointer: coarse)").matches;
+                    if (!isTouchDevice) {
+                      churchSearchFocusTimer.current = setTimeout(() => {
+                        churchSearchRef.current?.focus({ preventScroll: true });
+                        churchSearchFocusTimer.current = null;
+                      }, 220);
+                    }
                   }
                 }}
                 className="flex h-11 w-full items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-3 text-left text-sm text-slate-800 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-300"
@@ -556,13 +672,19 @@ export function MinistryPage() {
                 </span>
                 <ChevronDown
                   aria-hidden="true"
-                  className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${churchOptionsOpen ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                    churchOptionsOpen ? "rotate-180" : ""
+                  }`}
                 />
               </button>
               <div
                 id="ministry-church-options"
                 aria-hidden={!churchOptionsOpen}
-                  className={`absolute inset-x-0 top-full z-30 grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out ${churchOptionsOpen ? "mt-2 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"}`}
+                className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out sm:absolute sm:inset-x-0 sm:top-full sm:z-30 ${
+                  churchOptionsOpen
+                    ? "mt-2 grid-rows-[1fr] opacity-100"
+                    : "mt-0 grid-rows-[0fr] opacity-0"
+                }`}
               >
                 <div className="min-h-0 overflow-hidden">
                   <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
@@ -575,17 +697,17 @@ export function MinistryPage() {
                         onChange={(event) =>
                           setChurchSearch(event.target.value)
                         }
+                        onFocus={() => scrollChurchFieldIntoView(300)}
                         placeholder="Tìm Hội Thánh..."
                         autoComplete="off"
                         tabIndex={churchOptionsOpen ? 0 : -1}
-                        className="h-10 rounded-none border-0 pl-9 text-sm shadow-none transition-none focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                        className="h-10 rounded-none border-0 pl-9 text-base shadow-none transition-none focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0 sm:text-sm"
                       />
                     </div>
                     <div
-                      className="overflow-y-auto"
+                      className="max-h-56 overflow-y-auto overscroll-contain sm:max-h-72"
                       role="listbox"
                       aria-label="Danh sách Hội Thánh"
-                      style={{ maxHeight: "min(50dvh, 18rem)" }}
                     >
                       {filteredChurches.length ? (
                         filteredChurches.map((church) => (
@@ -598,12 +720,13 @@ export function MinistryPage() {
                             onClick={() => {
                               setChurchId(String(church.id));
                               setChurchOptionsOpen(false);
-                              if (churchSearchFocusTimer.current) {
-                                clearTimeout(churchSearchFocusTimer.current);
-                                churchSearchFocusTimer.current = null;
-                              }
+                              clearTimers();
                             }}
-                            className={`block min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm last:border-b-0 ${String(church.id) === churchId ? "bg-indigo-50 font-medium text-indigo-800" : "text-slate-700 hover:bg-slate-50"}`}
+                            className={`block min-h-10 w-full border-b border-slate-100 px-3 py-2 text-left text-sm last:border-b-0 ${
+                              String(church.id) === churchId
+                                ? "bg-indigo-50 font-medium text-indigo-800"
+                                : "text-slate-700 hover:bg-slate-50"
+                            }`}
                           >
                             {church.name}
                           </button>
@@ -615,8 +738,8 @@ export function MinistryPage() {
                             : churchesQuery.isError
                               ? "Không tải được danh sách Hội Thánh. Đóng rồi thử lại."
                               : churches.length
-                              ? "Không tìm thấy Hội Thánh."
-                              : "Chưa có Hội Thánh trong danh sách."}
+                                ? "Không tìm thấy Hội Thánh."
+                                : "Chưa có Hội Thánh trong danh sách."}
                         </p>
                       )}
                     </div>
@@ -624,6 +747,7 @@ export function MinistryPage() {
                 </div>
               </div>
             </div>
+
             <LabeledInput
               id="ministry-person-name"
               label="Họ và tên người phụ trách"
@@ -631,6 +755,13 @@ export function MinistryPage() {
               maxLength={200}
               value={personName}
               onChange={(event) => setPersonName(event.target.value)}
+            />
+            <LabeledInput
+              id="ministry-person-note"
+              label="Vai trò / ghi chú"
+              maxLength={300}
+              value={personNote}
+              onChange={(event) => setPersonNote(event.target.value)}
             />
             <LabeledInput
               id="ministry-person-email"
@@ -654,20 +785,6 @@ export function MinistryPage() {
               {formError}
             </p>
           )}
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="submit" variant="primary" disabled={submitting} className="w-full sm:w-auto">
-              <Send className="h-4 w-4" />
-              {submitting ? "Đang gửi…" : "Gửi thông tin"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={submitting}
-              onClick={dismissForm}
-            >
-              Hủy
-            </Button>
-          </div>
         </form>
       </ResponsiveSheet>
 
@@ -684,6 +801,11 @@ export function MinistryPage() {
               <p className="mt-0.5 text-sm text-slate-600">
                 {selectedMinistry.leader.church}
               </p>
+              {selectedMinistry.leader.note && (
+                <p className="mt-1 text-sm text-slate-500">
+                  {selectedMinistry.leader.note}
+                </p>
+              )}
             </div>
             <div className="flex min-w-0 flex-col items-start gap-2">
               {selectedMinistry.leader.email && (
@@ -728,6 +850,9 @@ export function MinistryPage() {
                   <p className="mt-0.5 text-sm text-slate-600">
                     {person.church}
                   </p>
+                  {person.note && (
+                    <p className="mt-1 text-sm text-slate-500">{person.note}</p>
+                  )}
                 </div>
                 <div className="flex min-w-0 flex-col items-start gap-2">
                   {person.email && (
