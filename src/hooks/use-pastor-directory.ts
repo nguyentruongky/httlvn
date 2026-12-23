@@ -2,7 +2,8 @@ import { useEffect, useMemo } from "react";
 import type { RefObject } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { PastorItem } from "@/pages/PastorPage";
-import { api } from "@/lib/api";
+import { readCachedPastors, waitForHomeDirectory } from "@/lib/home-directory-cache";
+import { normalizeSearchQuery } from "@/lib/vietnamese";
 
 const CACHE_PREFIX = "httlvn:pastor:first-page:v1:";
 
@@ -37,21 +38,14 @@ export function usePastorDirectory(search: string, enabled: boolean) {
   const query = useInfiniteQuery<PastorPageResult>({
     enabled,
     queryKey: ["pastor", search],
-    initialData: () => {
-      const firstPage = readPage(`${CACHE_PREFIX}${search}`);
-      return firstPage ? { pages: [firstPage], pageParams: [1] } : undefined;
-    },
+    placeholderData: (previous) => previous,
     refetchOnMount: "always",
-    queryFn: async ({ pageParam = 1 }) => {
-      const res = await api.api["giao-pham"].$get({
-        query: {
-          page: String(pageParam),
-          limit: "20",
-          ...(search ? { q: search } : {}),
-        },
-      });
-      if (!res.ok) throw new Error("Failed to load pastor");
-      return (await res.json()) as PastorPageResult;
+    queryFn: async () => {
+      await waitForHomeDirectory();
+      const all = await readCachedPastors();
+      const term = normalizeSearchQuery(search);
+      const pastor = term ? all.filter((person) => normalizeSearchQuery([person.name, person.title, ...person.assignments.map((assignment) => assignment.churchName)].filter(Boolean).join(' ')).includes(term)) : all;
+      return { pastor, total: pastor.length, page: 1, limit: pastor.length, hasMore: false };
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>

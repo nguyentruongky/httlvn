@@ -78,16 +78,6 @@ export function ChurchEditForm({ form, saving, onSave }: { form: FormState; savi
                     className="w-full"
                   />
                 </div>
-                <div className="md:col-span-2">
-                  <Label htmlFor="edit-church-old-address">Địa chỉ cũ</Label>
-                  <Input
-                    id="edit-church-old-address"
-                    type="text"
-                    value={form.editChurchOldAddress}
-                    onChange={(e) => form.setEditChurchOldAddress(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
                 <div>
                   <Label htmlFor="edit-church-founded-year">
                     Năm thành lập

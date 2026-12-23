@@ -8,6 +8,7 @@ import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { KpiStatCard } from "@/components/dashboard/KpiStatCard";
 import { LeadershipPanel } from "@/components/dashboard/LeadershipPanel";
 import { RegionStatsSection } from "@/components/dashboard/RegionStatsSection";
+import { loadHomeDirectory } from "@/lib/home-directory-cache";
 
 const DASHBOARD_CACHE_KEY = "httlvn:dashboard:v4";
 
@@ -24,12 +25,16 @@ function readDashboardCache() {
 
 export function DashboardPage() {
   const [searching, setSearching] = useState(false);
+  const [dashboardReady, setDashboardReady] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
     queryFn: async () => {
       const res = await api.api.dashboard.$get();
       if (!res.ok) throw new Error("Failed to load dashboard");
-      return res.json();
+      const body = await res.json();
+      void loadHomeDirectory().catch(() => {});
+      setDashboardReady(true);
+      return body;
     },
     initialData: readDashboardCache,
     // Always refresh once the page mounts, while the cached snapshot keeps the
@@ -69,7 +74,7 @@ export function DashboardPage() {
   return (
     <div className="font-inter space-y-6 sm:space-y-8">
       {!searching && <DashboardHeader />}
-      <HomeSearch onSearchModeChange={setSearching} />
+      <HomeSearch onSearchModeChange={setSearching} dashboardReady={dashboardReady} />
       {!searching && (<>
 
       {/* KPI Summary Row */}

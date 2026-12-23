@@ -13,13 +13,13 @@ export function ChurchDirectoryView({ model }: { model: Model }) {
     setFormFilter,
     search,
     handleSearchChange,
+    handleSearchSubmit,
     totalChurches,
     regionFilter,
     formFilter,
     isPending,
     isFetching,
     churchList,
-    loadMoreRef,
   } = model;
   return (
     <div className="space-y-5">
@@ -37,6 +37,7 @@ export function ChurchDirectoryView({ model }: { model: Model }) {
       <DirectorySearchBar
         value={search}
         onChange={handleSearchChange}
+        onSubmit={handleSearchSubmit}
         placeholder="Tìm tên Hội Thánh, Mục sư quản nhiệm, phường/xã mới hoặc địa chỉ..."
       />
 
@@ -110,12 +111,6 @@ export function ChurchDirectoryView({ model }: { model: Model }) {
               }}
             />
           ))}
-          {isFetching && churchList.length > 0 && (
-            <div className="text-center py-4 text-sm text-slate-500 leading-tight">
-              Đang tải thêm…
-            </div>
-          )}
-          <div ref={loadMoreRef} className="h-px" />
         </div>
       )}
     </div>

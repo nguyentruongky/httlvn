@@ -67,6 +67,15 @@
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+/* Installed iOS web apps can enlarge tab labels independently of the viewport,
+   pushing the icons above the fixed navigation bar. */
+@media (display-mode: standalone) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+}
+
 @keyframes sheet-overlay-in {
   from { opacity: 0; }
   to { opacity: 1; }

@@ -18,7 +18,7 @@ const logoUrl = new URL("../../../logo-httlvn.png", import.meta.url).href;
 
 const navItems = [
   { to: "/", label: "Tổng quan", icon: LayoutDashboard },
-  { to: "/churches", label: "Hội Thánh", icon: Church },
+  { to: "/hoi-thanh", label: "Hội Thánh", icon: Church },
   // { to: "/departments", label: "Ban ngành", icon: Layers },
   { to: "/giao-pham", label: "Giáo phẩm", icon: UserCheck },
   { to: "/muc-vu", label: "Mục vụ", icon: HeartHandshake },
@@ -93,15 +93,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Workspace */}
-      <main className="flex-1 md:pl-64 pb-24 md:pb-12">
+      <main className="flex-1 md:pl-64 pb-28 md:pb-12">
         <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-8">
           {children}
         </div>
       </main>
 
       {/* Mobile Fixed Bottom Tab Bar */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 flex md:hidden items-center justify-around border-t border-slate-200/80 bg-white/95 backdrop-blur-md h-16 pb-safe">
-        {visibleNavItems.map((item) => {
+      <nav className="fixed bottom-0 inset-x-0 z-30 flex md:hidden items-center justify-around border-t border-slate-200/80 bg-white/95 backdrop-blur-md min-h-[4.5rem] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {visibleNavItems.filter((item) => item.to !== "/admin/edit-requests").map((item) => {
           const Icon = item.icon;
           const active = pathname === item.to || (item.to === "/muc-vu" && pathname.startsWith("/muc-vu/"));
           return (
@@ -109,14 +109,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.to}
               to={item.to}
               className={cn(
-                "flex flex-1 min-w-0 flex-col items-center justify-center gap-1 min-h-11 rounded-xl px-1 py-1 text-xs font-medium transition-transform active:scale-95",
+                "flex flex-1 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[11px] leading-tight font-medium transition-transform active:scale-95",
                 active
                   ? "text-indigo-600"
                   : "text-slate-400 hover:text-slate-600",
               )}
             >
-              <Icon className={cn("h-5 w-5", active && "stroke-[2.3]")} />
-              <span>{item.label}</span>
+              <Icon className={cn("h-5 w-5 shrink-0", active && "stroke-[2.3]")} />
+              <span className="whitespace-nowrap">{item.label}</span>
             </Link>
           );
         })}

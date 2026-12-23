@@ -35,13 +35,13 @@ const dashboardRoute = createRoute({
 
 const churchesRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/churches",
+  path: "/hoi-thanh",
   component: ChurchesPage,
 });
 
 const churchDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/churches/$churchId",
+  path: "/hoi-thanh/$churchId",
   component: ChurchesPage,
 });
 

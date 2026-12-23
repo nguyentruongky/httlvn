@@ -9,7 +9,25 @@ import {
   timestamp,
   real,
   index,
+  primaryKey,
 } from "drizzle-orm/pg-core";
+
+export const searchDocuments = pgTable(
+  "search_documents",
+  {
+    entityType: text("entity_type").notNull(),
+    entityId: integer("entity_id").notNull(),
+    name: text("name").notNull(),
+    detail: text("detail"),
+    searchText: text("search_text").notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({
+      name: "search_documents_entity_pk",
+      columns: [table.entityType, table.entityId],
+    }),
+  }),
+);
 
 export const governanceLevels = pgTable("governance_levels", {
   id: serial("id").primaryKey(),
@@ -139,7 +157,6 @@ export const churches = pgTable(
     id: serial("id").primaryKey(),
     form: text("form").notNull().default("Chi hội"),
     legalType: text("legal_type").notNull().default("Chính thức"),
-    autonomy: text("autonomy"),
     name: text("name").notNull().unique(),
     regionId: integer("region_id").references(() => regions.id, {
       onDelete: "restrict",

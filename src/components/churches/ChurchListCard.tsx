@@ -6,13 +6,11 @@ export type ChurchListItem = {
   id: number;
   form: string;
   legalType: string;
-  autonomy: string | null;
   name: string;
   shortName: string;
   parentChurchName: string | null;
   regionCode: string;
   newAddress: string | null;
-  oldAddress: string | null;
   memberCount: number;
   affiliatedCount: number;
   pastorName: string | null;
@@ -44,7 +42,7 @@ export function ChurchListCard({
   church: ChurchListItem;
   onClick: () => void;
 }) {
-  const address = church.newAddress || church.oldAddress;
+  const address = church.newAddress;
   return (
     <div
       onClick={onClick}
@@ -60,14 +58,6 @@ export function ChurchListCard({
             <Badge variant={legalTypeBadgeVariant(church.legalType)}>
               {church.legalType}
             </Badge>
-            {church.autonomy && (
-              <Badge
-                variant="default"
-                className="bg-slate-900 text-white border-transparent"
-              >
-                {church.autonomy}
-              </Badge>
-            )}
           </div>
           <h3 className="mt-2 text-sm font-bold text-slate-900 leading-tight">
             {displayChurchName(church.form, church.shortName ?? church.name)}

@@ -1,15 +1,50 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Church, Loader2, Search, UserRound } from 'lucide-react';
-import { api } from '@/lib/api';
 import { useDetailPopups } from '@/components/details/detail-popup-context';
+import { normalizeSearchQuery } from '@/lib/vietnamese';
 
-type HomeSearchProps = { onSearchModeChange: (searching: boolean) => void };
+import { readHomeDirectory, loadHomeDirectory, type HomeSearchResult } from '@/lib/home-directory-cache';
 
-export function HomeSearch({ onSearchModeChange }: HomeSearchProps) {
+type HomeSearchProps = { onSearchModeChange: (searching: boolean) => void; dashboardReady: boolean };
+
+export function HomeSearch({ onSearchModeChange, dashboardReady }: HomeSearchProps) {
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
+  const [snapshot, setSnapshot] = useState<HomeSearchResult[] | null>(null);
+  const [snapshotLoading, setSnapshotLoading] = useState(true);
+  const [snapshotError, setSnapshotError] = useState(false);
   const { openChurch, openPastor } = useDetailPopups();
+
+  useEffect(() => {
+    let active = true;
+    void readHomeDirectory().then((records) => {
+      if (active && records.length) { setSnapshot(records); setSnapshotLoading(false); }
+    }).catch(() => { /* Network refresh may still populate the directory. */ });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!dashboardReady) return;
+    let active = true;
+    void loadHomeDirectory().then((records) => {
+      if (active) { setSnapshot(records); setSnapshotError(false); }
+    }).catch(() => { if (active) setSnapshotError(true); })
+      .finally(() => { if (active) setSnapshotLoading(false); });
+    return () => { active = false; };
+  }, [dashboardReady]);
+
+  const results = useMemo(() => {
+    const normalized = normalizeSearchQuery(query);
+    if (!normalized || !snapshot) return [];
+    return snapshot
+      .filter((result) => result.searchText.includes(normalized))
+      .sort((a, b) => {
+        const aExact = normalizeSearchQuery(a.name) === normalized ? 0 : 1;
+        const bExact = normalizeSearchQuery(b.name) === normalized ? 0 : 1;
+        return aExact - bExact || a.name.localeCompare(b.name, 'vi');
+      })
+      .slice(0, 12);
+  }, [query, snapshot]);
 
   const clearSearch = () => {
     setInput('');
@@ -27,19 +62,6 @@ export function HomeSearch({ onSearchModeChange }: HomeSearchProps) {
     setQuery(nextQuery);
     onSearchModeChange(true);
   };
-
-  const { data, isFetching, isError } = useQuery({
-    queryKey: ['home-search', query],
-    queryFn: async () => {
-      const response = await api.api.search.$get({ query: { q: query } });
-      if (!response.ok) throw new Error('Search failed');
-      const body = await response.json();
-      if (!('results' in body)) throw new Error('Search failed');
-      return body;
-    },
-    enabled: query.length > 0,
-    staleTime: 60_000,
-  });
 
   return (
     <section aria-label="Tìm kiếm Hội Thánh và giáo phẩm" className="w-full">
@@ -60,11 +82,11 @@ export function HomeSearch({ onSearchModeChange }: HomeSearchProps) {
       {query && (
         <div className="mt-5 space-y-2">
           <h2 className="text-base font-semibold text-slate-900">Kết quả tìm kiếm</h2>
-          {isError ? <p className="rounded-xl border border-red-100 bg-white px-4 py-4 text-sm text-red-600">Không thể tìm kiếm. Vui lòng thử lại.</p>
-            : !data && isFetching ? <p className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Đang tìm...</p>
-            : data?.results.length === 0 ? <p className="rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm text-slate-500">Không tìm thấy kết quả.</p>
+          {snapshotLoading && !snapshot ? <p className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Đang tải dữ liệu tìm kiếm...</p>
+            : snapshotError && !snapshot ? <p className="rounded-xl border border-red-100 bg-white px-4 py-4 text-sm text-red-600">Không thể tải dữ liệu tìm kiếm. Vui lòng thử lại.</p>
+            : results.length === 0 ? <p className="rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm text-slate-500">Không tìm thấy kết quả.</p>
             : <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                {data?.results.map((result) => (
+                {results.map((result) => (
                   <button key={`${result.type}-${result.id}`} type="button"
                     onClick={() => {
                       if (result.type === 'church') openChurch(result.id);

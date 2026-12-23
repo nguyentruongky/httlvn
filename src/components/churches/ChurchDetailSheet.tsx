@@ -10,7 +10,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { cn, displayChurchName, displayPastorName } from "@/lib/utils";
 
 export function ChurchDetailSheet(props: any) {
-  const { openPastor, regionFilter, formFilter, search, selectedChurch, setSelectedChurch, churchPastors, detailLoading, pastorsLoading, detailError, pastorsError, isEditing, setIsEditing, availablePastors, pastorSearch, setPastorSearch, newPastorRole, editingPastor, setEditingPastor, roleSelectionFor, setRoleSelectionFor, editOldAddress, setEditOldAddress, editNewAddress, setEditNewAddress, editNewWard, setEditNewWard, editFoundedYear, setEditFoundedYear, editNote, setEditNote, editMemberCount, setEditMemberCount, editRegularAttendance, setEditRegularAttendance, editLegalType, setEditLegalType, editAutonomy, setEditAutonomy, editForm, editRegionCode, setEditRegionCode, name, form, legalType, autonomy, newAddress, pastorName, pastorRole, pastorPhone, memberCount, navigate, churchIdParam, addPastorMutation, removePastorMutation, data, isPending, updateChurchDetailsMutation, handleSaveChurch, onPopupClose, nested, children } = props;
+  const { openPastor, regionFilter, formFilter, search, selectedChurch, setSelectedChurch, churchPastors, detailLoading, pastorsLoading, detailError, pastorsError, isEditing, setIsEditing, availablePastors, pastorSearch, setPastorSearch, newPastorRole, editingPastor, setEditingPastor, roleSelectionFor, setRoleSelectionFor, editOldAddress, setEditOldAddress, editNewAddress, setEditNewAddress, editNewWard, setEditNewWard, editFoundedYear, setEditFoundedYear, editNote, setEditNote, editMemberCount, setEditMemberCount, editRegularAttendance, setEditRegularAttendance, editLegalType, setEditLegalType, editForm, editRegionCode, setEditRegionCode, name, form, legalType, newAddress, pastorName, pastorRole, pastorPhone, memberCount, navigate, churchIdParam, addPastorMutation, removePastorMutation, data, isPending, updateChurchDetailsMutation, handleSaveChurch, onPopupClose, nested, children } = props;
   return (
     <ResponsiveSheet
       showCloseButton={false}
@@ -22,7 +22,7 @@ export function ChurchDetailSheet(props: any) {
           if (onPopupClose) onPopupClose();
           else
             navigate({
-              to: "/churches",
+              to: "/hoi-thanh",
               search: { region: regionFilter, form: formFilter },
             });
         }
@@ -117,14 +117,6 @@ export function ChurchDetailSheet(props: any) {
                 )}
                 {(selectedChurch.form === "Chi hội" ||
                   selectedChurch.form === "Hội nhánh" ||
-                  selectedChurch.form === "Điểm nhóm") &&
-                  selectedChurch.autonomy && (
-                    <Badge variant="default" className="px-3 py-1.5">
-                      {selectedChurch.autonomy}
-                    </Badge>
-                  )}
-                {(selectedChurch.form === "Chi hội" ||
-                  selectedChurch.form === "Hội nhánh" ||
                   selectedChurch.form === "Điểm nhóm") && (
                   <Badge variant="default" className="px-3 py-1.5">
                     {selectedChurch.regionName ?? "Khu vực I"}
@@ -159,24 +151,6 @@ export function ChurchDetailSheet(props: any) {
                     </div>
                   </div>
 
-                  {selectedChurch.oldAddress && (
-                    <div className="rounded-xl bg-slate-50 p-4">
-                      <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider leading-none mb-2">
-                        Địa chỉ cũ
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-slate-700 leading-tight">
-                        <span>{selectedChurch.oldAddress}</span>
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.oldAddress)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-medium text-indigo-600 hover:underline"
-                        >
-                          Xem bản đồ
-                        </a>
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -412,7 +386,7 @@ export function ChurchDetailSheet(props: any) {
                               onClick={() =>
                                 removePastorMutation.mutate({
                                   churchId: selectedChurch!.id,
-                                  assignmentId: p.id,
+                                  assignmentId: p.assignmentId,
                                 })
                               }
                               disabled={removePastorMutation.isPending}

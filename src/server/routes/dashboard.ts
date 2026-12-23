@@ -26,7 +26,6 @@ export const dashboardRoute = new Hono().get("/", async (c) => {
       regionId: churches.regionId,
       form: churches.form,
       legalType: churches.legalType,
-      autonomy: churches.autonomy,
       memberCount: churches.memberCount,
     }).from(churches),
     db.select().from(regions),
@@ -87,8 +86,6 @@ export const dashboardRoute = new Hono().get("/", async (c) => {
       chiHoiCount: allChurches.filter((x) => x.form === "Chi hội").length,
       diemNhomCount: allChurches.filter((x) => x.form === "Điểm nhóm").length,
       hoiNhanhCount: allChurches.filter((x) => x.form === "Hội nhánh").length,
-      tuLapCount: allChurches.filter((x) => x.autonomy === "Tự lập").length,
-      tuDuongCount: allChurches.filter((x) => x.autonomy === "Tự dưỡng").length,
       chinhThucCount: allChurches.filter((x) => x.legalType === "Chính thức")
         .length,
       noiBoCount: allChurches.filter((x) => x.legalType === "Nội bộ").length,

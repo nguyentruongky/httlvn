@@ -179,6 +179,16 @@ export const pastorRoute = new Hono()
       else assignmentsByPastor.set(assignment.pastorId, [assignment]);
     }
 
+    const allHistories = await db.select().from(pastorHistories)
+      .where(inArray(pastorHistories.pastorId, pastorIds))
+      .orderBy(pastorHistories.sortOrder, desc(pastorHistories.startYear));
+    const historiesByPastor = new Map<number, typeof allHistories>();
+    for (const history of allHistories) {
+      const group = historiesByPastor.get(history.pastorId);
+      if (group) group.push(history);
+      else historiesByPastor.set(history.pastorId, [history]);
+    }
+
     const churchIds = allAssignments
       .map((a) => a.churchId)
       .filter((id): id is number => id !== null);
@@ -216,6 +226,10 @@ export const pastorRoute = new Hono()
         .map((a) => {
           if (a.assignmentType === "other") {
             return {
+              assignmentId: a.id,
+              isPrimary: a.isPrimary,
+              assignmentType: a.assignmentType,
+              workName: a.workName,
               churchId: null as number | null,
               organizationId: null as number | null,
               churchName: a.workName ?? a.rawAssignmentText ?? "Công việc khác",
@@ -231,6 +245,10 @@ export const pastorRoute = new Hono()
           if (a.organizationId) {
             const org = orgMap.get(a.organizationId);
             return {
+              assignmentId: a.id,
+              isPrimary: a.isPrimary,
+              assignmentType: a.assignmentType,
+              workName: a.workName,
               churchId: null as number | null,
               organizationId: a.organizationId,
               churchName: org?.name ?? "Unknown",
@@ -263,6 +281,8 @@ export const pastorRoute = new Hono()
         id: p.id,
         name: parsed.name,
         title: p.title,
+        status: p.status,
+        histories: historiesByPastor.get(p.id) ?? [],
         phone: normalizePhone(p.phone),
         email: p.email,
         chucVu: p.chucVu,
@@ -393,15 +413,42 @@ export const pastorRoute = new Hono()
       if (cached) pastorDetailCache.delete(id);
     }
 
-    const [pastor] = await db
-      .select()
-      .from(pastors)
-      .where(id !== null ? eq(pastors.id, id) : eq(pastors.fullName, name))
-      .limit(1);
-    if (!pastor) return c.json({ error: "Pastor not found" }, 404);
+    const pastorHistoryQueryStartedAt = Date.now();
+    let pastor: typeof pastors.$inferSelect | undefined;
+    let prefetchedHistories: (typeof pastorHistories.$inferSelect)[] | null = null;
+    let pastorHistoryQueryMs: number;
+    if (id !== null) {
+      const rows = await db
+        .select({
+          pastor: pastors,
+          history: pastorHistories,
+        })
+        .from(pastors)
+        .leftJoin(pastorHistories, eq(pastorHistories.pastorId, pastors.id))
+        .where(eq(pastors.id, id))
+        .orderBy(pastorHistories.sortOrder, desc(pastorHistories.startYear));
+      pastorHistoryQueryMs = Date.now() - pastorHistoryQueryStartedAt;
+      pastor = rows[0]?.pastor;
+      prefetchedHistories = rows.flatMap((row) => row.history ? [row.history] : []);
+    } else {
+      [pastor] = await db
+        .select()
+        .from(pastors)
+        .where(eq(pastors.fullName, name))
+        .limit(1);
+      pastorHistoryQueryMs = Date.now() - pastorHistoryQueryStartedAt;
+    }
+    if (!pastor) {
+      console.info("[pastor-detail-timing]", JSON.stringify({
+        lookup: id !== null ? "id" : "name",
+        pastorHistoryQueryMs,
+        result: "not-found",
+      }));
+      return c.json({ error: "Pastor not found" }, 404);
+    }
 
-    const [assignmentRows, histories] = await Promise.all([
-      db
+    const assignmentQueryStartedAt = Date.now();
+    const assignmentPromise = db
         .select({
           assignment: pastoralAssignments,
           churchName: churches.name,
@@ -415,11 +462,15 @@ export const pastorRoute = new Hono()
         .leftJoin(churches, eq(pastoralAssignments.churchId, churches.id))
         .leftJoin(regions, eq(churches.regionId, regions.id))
         .leftJoin(organizations, eq(pastoralAssignments.organizationId, organizations.id))
-        .where(eq(pastoralAssignments.pastorId, pastor.id)),
-      db.select().from(pastorHistories)
-        .where(eq(pastorHistories.pastorId, pastor.id))
-        .orderBy(pastorHistories.sortOrder, desc(pastorHistories.startYear)),
+        .where(eq(pastoralAssignments.pastorId, pastor.id));
+    const historiesPromise = prefetchedHistories ?? db.select().from(pastorHistories)
+      .where(eq(pastorHistories.pastorId, pastor.id))
+      .orderBy(pastorHistories.sortOrder, desc(pastorHistories.startYear));
+    const [assignmentRows, histories] = await Promise.all([
+      assignmentPromise,
+      historiesPromise,
     ]);
+    const assignmentQueryMs = Date.now() - assignmentQueryStartedAt;
 
     const assignments = assignmentRows.map((row) => {
       const a = row.assignment;
@@ -492,6 +543,14 @@ export const pastorRoute = new Hono()
       expiresAt: Date.now() + PASTOR_DETAIL_CACHE_TTL_MS,
       response,
     });
+
+    console.info("[pastor-detail-timing]", JSON.stringify({
+      lookup: id !== null ? "id" : "name",
+      pastorHistoryQueryMs,
+      assignmentQueryMs,
+      historyCount: histories.length,
+      assignmentCount: assignmentRows.length,
+    }));
 
     return c.json(response);
   })

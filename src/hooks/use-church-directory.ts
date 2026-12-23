@@ -1,11 +1,10 @@
 import { useEffect, useMemo } from "react";
-import type { RefObject } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { readCachedChurches, waitForHomeDirectory } from "@/lib/home-directory-cache";
 import { matchesPrefix } from "@/lib/utils";
 import type { ChurchItem } from "@/pages/ChurchesPage";
 
-const CACHE_PREFIX = "httlvn:churches:first-page:v2:";
+const CACHE_PREFIX = "httlvn:churches:first-page:v3:";
 
 type ChurchPage = {
   churches: ChurchItem[];
@@ -39,28 +38,21 @@ export function useChurchDirectory(
   form: string,
   search: string,
   enabled: boolean,
-  loadMoreRef: RefObject<HTMLDivElement | null>,
 ) {
   const query = useInfiniteQuery<ChurchPage>({
     enabled,
     queryKey: ["churches", region, form, search],
-    initialData: () => {
-      const firstPage = readPage(`${CACHE_PREFIX}${region}:${form}:${search}`);
-      return firstPage ? { pages: [firstPage], pageParams: [1] } : undefined;
-    },
     refetchOnMount: "always",
-    queryFn: async ({ pageParam = 1 }) => {
-      const response = await api.api.churches.$get({
-        query: {
-          region,
-          form,
-          limit: "20",
-          page: String(pageParam),
-          ...(search ? { q: search } : {}),
-        },
-      });
-      if (!response.ok) throw new Error("Failed to load congregations");
-      return (await response.json()) as ChurchPage;
+    placeholderData: (previous) => previous,
+    queryFn: async () => {
+      await waitForHomeDirectory();
+      const all = await readCachedChurches();
+      const churches = all.filter((church) =>
+        (region === 'ALL' || church.regionCode === region) &&
+        (form === 'ALL' || church.form === form) &&
+        (!search || matchesPrefix(church.name, search) || matchesPrefix(church.pastorName, search) || matchesPrefix(church.parentChurchName, search))
+      );
+      return { churches, total: churches.length, page: 1, limit: churches.length, hasMore: false };
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
@@ -75,21 +67,6 @@ export function useChurchDirectory(
       );
     }
   }, [query.data, region, form, search]);
-
-  useEffect(() => {
-    const element = loadMoreRef.current;
-    if (!element) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting && query.hasNextPage) {
-          void query.fetchNextPage();
-        }
-      },
-      { threshold: 1.0 },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [loadMoreRef, query.hasNextPage, query.fetchNextPage]);
 
   const churchList = useMemo(() => {
     const queryText = search;

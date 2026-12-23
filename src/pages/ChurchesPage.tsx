@@ -9,7 +9,6 @@ export type ChurchItem = {
   code: string;
   form: string;
   legalType: string;
-  autonomy: string | null;
   name: string;
   shortName: string;
   parentChurchId: number | null;
@@ -17,8 +16,6 @@ export type ChurchItem = {
   regionCode: string;
   regionName: string;
   foundedYear: number | null;
-  oldWard: string | null;
-  oldAddress: string | null;
   newAddress: string | null;
   newWard: string | null;
   isInHcm: boolean;

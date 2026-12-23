@@ -8,6 +8,25 @@ import { api } from "@/lib/api";
 import { getUser, isAuthenticated } from "@/lib/auth";
 import type { ChurchItem, ChurchesPageProps } from "@/pages/ChurchesPage";
 import { useChurchDirectory } from "@/hooks/use-church-directory";
+import { readCachedChurches, readCachedPastors, refreshHomeDirectory } from "@/lib/home-directory-cache";
+import { normalizeSearchQuery } from "@/lib/vietnamese";
+
+async function readChurchPastors(churchId: number) {
+  const pastors = await readCachedPastors();
+  return pastors.flatMap((pastor) => pastor.assignments
+    .filter((assignment) => assignment.source === 'db' && assignment.churchId === churchId)
+    .map((assignment) => ({
+      id: pastor.id,
+      name: pastor.name,
+      title: pastor.title,
+      phone: pastor.phone,
+      role: assignment.role,
+      isPrimary: assignment.isPrimary ?? false,
+      assignmentType: assignment.assignmentType ?? 'church',
+      workName: assignment.workName ?? null,
+      assignmentId: assignment.assignmentId,
+    })));
+}
 
 export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = false, children }: ChurchesPageProps) {
   const queryClient = useQueryClient();
@@ -54,9 +73,6 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
   const [editLegalType, setEditLegalType] = useState<"Chính thức" | "Nội bộ">(
     "Chính thức",
   );
-  const [editAutonomy, setEditAutonomy] = useState<"Tự lập" | "Tự dưỡng">(
-    "Tự dưỡng",
-  );
   const [editForm, setEditForm] = useState<
     "Chi hội" | "Điểm nhóm" | "Hội nhánh"
   >("Chi hội");
@@ -72,7 +88,6 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
   const [legalType, setLegalType] = useState<"Chính thức" | "Nội bộ">(
     "Chính thức",
   );
-  const [autonomy, setAutonomy] = useState<"Tự lập" | "Tự dưỡng">("Tự dưỡng");
   const [regionCode, setRegionCode] = useState<
     "I" | "II" | "III" | "IV" | "V" | "VI"
   >("I");
@@ -87,7 +102,6 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
   const [memberCount, setMemberCount] = useState("60");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const params = useParams({ strict: false });
   const navigate = useNavigate();
@@ -103,7 +117,7 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
       openedRouteChurch.current = params.churchId;
       openChurch(Number(params.churchId));
       navigate({
-        to: "/churches",
+        to: "/hoi-thanh",
         search: { region: regionFilter, form: formFilter },
         replace: true,
       });
@@ -132,18 +146,8 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
 
     const loadChurch = async () => {
       try {
-        const church = await queryClient.fetchQuery({
-          queryKey: ["church-detail", churchIdParam],
-          staleTime: 5 * 60 * 1000,
-          queryFn: async () => {
-            const res = await api.api.churches[":id"].$get({
-              param: { id: String(churchIdParam) },
-            });
-            if (!res.ok) throw new Error("Failed to load church");
-            const json = await res.json();
-            return json.church;
-          },
-        });
+        const church = (await readCachedChurches()).find((item) => item.id === churchIdParam);
+        if (!church) throw new Error("Church is not available in the local directory");
         if (active) {
           queryClient.setQueryData(["church-preview", churchIdParam], church);
           setSelectedChurch(church);
@@ -156,18 +160,7 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
     };
     const loadPastors = async () => {
       try {
-        const pastors = await queryClient.fetchQuery({
-          queryKey: ["church-pastors", churchIdParam],
-          staleTime: 5 * 60 * 1000,
-          queryFn: async () => {
-            const res = await api.api.churches[":id"].pastors.$get({
-              param: { id: String(churchIdParam) },
-            });
-            if (!res.ok) throw new Error("Failed to load pastors");
-            const json = await res.json();
-            return json.pastors ?? [];
-          },
-        });
+        const pastors = await readChurchPastors(churchIdParam);
         if (active) setChurchPastors(pastors);
       } catch {
         if (active) setPastorsError(true);
@@ -182,21 +175,19 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
     };
   }, [churchIdParam, queryClient]);
 
-  // Fetch available pastors for assignment
+  // Read assignment candidates from the directory populated on the home page.
   const fetchAvailablePastors = async () => {
     try {
-      const res = await api.api["giao-pham"].$get({
-        query: { limit: "30", ...(pastorSearch ? { q: pastorSearch } : {}) },
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setAvailablePastors(json.pastor ?? []);
-      }
+      const pastors = await readCachedPastors();
+      const term = normalizeSearchQuery(pastorSearch);
+      setAvailablePastors(term
+        ? pastors.filter((pastor) => normalizeSearchQuery(pastor.name).includes(term))
+        : pastors);
     } catch {}
   };
 
   useEffect(() => {
-    if (popupChurchId && !showPastorManager && !isEditing) return;
+    if (!popupChurchId || (!showPastorManager && !isEditing)) return;
     const timeout = setTimeout(() => {
       fetchAvailablePastors();
     }, 300);
@@ -287,16 +278,11 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
 
   const refreshChurchPastors = async (churchId: number) => {
     try {
-      const res = await api.api.churches[":id"]["pastors"].$get({
-        param: { id: String(churchId) },
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const pastors = json.pastors ?? [];
-        queryClient.setQueryData(["church-pastors", churchId], pastors);
-        setChurchPastors(pastors);
-      }
-    } catch {}
+      await refreshHomeDirectory();
+      const pastors = await readChurchPastors(churchId);
+      queryClient.setQueryData(["church-pastors", churchId], pastors);
+      setChurchPastors(pastors);
+    } catch { setPastorsError(true); }
   };
 
   useEffect(() => {
@@ -323,9 +309,6 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
       setEditLegalType(
         (selectedChurch.legalType as "Chính thức" | "Nội bộ") ?? "Chính thức",
       );
-      setEditAutonomy(
-        (selectedChurch.autonomy as "Tự lập" | "Tự dưỡng") ?? "Tự dưỡng",
-      );
       setEditForm(
         (selectedChurch.form as "Chi hội" | "Điểm nhóm" | "Hội nhánh") ??
           "Chi hội",
@@ -338,10 +321,11 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
   }, [selectedChurch, isEditing]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setSearch(val);
-    if (searchTimeout.current) clearTimeout(searchTimeout.current);
-    searchTimeout.current = setTimeout(() => setDebouncedSearch(val), 250);
+    setSearch(e.target.value);
+  };
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setDebouncedSearch(search.trim());
   };
 
   const exportToExcel = () => {
@@ -419,11 +403,9 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
     data,
     isPending,
     isFetching,
-    fetchNextPage,
-    hasNextPage,
     churchList,
     total: totalChurches,
-  } = useChurchDirectory(regionFilter, formFilter, debouncedSearch, !popupChurchId, loadMoreRef);
+  } = useChurchDirectory(regionFilter, formFilter, debouncedSearch, !popupChurchId);
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -432,7 +414,6 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
           name: name.trim(),
           form,
           legalType,
-          autonomy: form === "Chi hội" ? autonomy : null,
           regionCode,
           parentChurchName: parentChurchName.trim() || null,
           newAddress: newAddress.trim(),
@@ -535,7 +516,6 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
         shortName: editShortName.trim() || undefined,
         form: editForm,
         legalType: editLegalType,
-        autonomy: editForm === "Chi hội" ? editAutonomy : null,
         regionCode: editRegionCode,
         oldAddress: editOldAddress.trim() || null,
         newAddress: editNewAddress.trim() || undefined,
@@ -550,5 +530,5 @@ export function useChurchesPageModel({ popupChurchId, onPopupClose, nested = fal
     });
   };
 
-  return { queryClient, openChurch, openPastor, regionFilter, setRegionFilter, formFilter, setFormFilter, search, setSearch, selectedChurch, setSelectedChurch, churchPastors, setChurchPastors, detailLoading, setDetailLoading, pastorsLoading, setPastorsLoading, detailError, setDetailError, pastorsError, setPastorsError, createOpen, setCreateOpen, menuOpen, setMenuOpen, isEditing, setIsEditing, showPastorManager, setShowPastorManager, availablePastors, setAvailablePastors, pastorSearch, setPastorSearch, selectedPastorId, setSelectedPastorId, newPastorRole, setNewPastorRole, editingPastor, setEditingPastor, roleSelectionFor, setRoleSelectionFor, editName, setEditName, editShortName, setEditShortName, editOldAddress, setEditOldAddress, editNewAddress, setEditNewAddress, editNewWard, setEditNewWard, editFoundedYear, setEditFoundedYear, editNote, setEditNote, editMemberCount, setEditMemberCount, editRegularAttendance, setEditRegularAttendance, editLegalType, setEditLegalType, editAutonomy, setEditAutonomy, editForm, setEditForm, editRegionCode, setEditRegionCode, name, setName, form, setForm, legalType, setLegalType, autonomy, setAutonomy, regionCode, setRegionCode, parentChurchName, setParentChurchName, newAddress, setNewAddress, newWard, setNewWard, pastorName, setPastorName, pastorRole, setPastorRole, pastorPhone, setPastorPhone, memberCount, setMemberCount, debouncedSearch, setDebouncedSearch, searchTimeout, loadMoreRef, params, navigate, churchIdParam, openedRouteChurch, fetchAvailablePastors, addPastorMutation, updatePastorAssignmentMutation, removePastorMutation, refreshChurchPastors, handleSearchChange, exportToExcel, printList, data, isPending, isFetching, fetchNextPage, hasNextPage, churchList, totalChurches, createMutation, updateMembersMutation, updateChurchDetailsMutation, handleSaveChurch, popupChurchId, onPopupClose, nested, children };
+  return { queryClient, openChurch, openPastor, regionFilter, setRegionFilter, formFilter, setFormFilter, search, setSearch, selectedChurch, setSelectedChurch, churchPastors, setChurchPastors, detailLoading, setDetailLoading, pastorsLoading, setPastorsLoading, detailError, setDetailError, pastorsError, setPastorsError, createOpen, setCreateOpen, menuOpen, setMenuOpen, isEditing, setIsEditing, showPastorManager, setShowPastorManager, availablePastors, setAvailablePastors, pastorSearch, setPastorSearch, selectedPastorId, setSelectedPastorId, newPastorRole, setNewPastorRole, editingPastor, setEditingPastor, roleSelectionFor, setRoleSelectionFor, editName, setEditName, editShortName, setEditShortName, editOldAddress, setEditOldAddress, editNewAddress, setEditNewAddress, editNewWard, setEditNewWard, editFoundedYear, setEditFoundedYear, editNote, setEditNote, editMemberCount, setEditMemberCount, editRegularAttendance, setEditRegularAttendance, editLegalType, setEditLegalType, editForm, setEditForm, editRegionCode, setEditRegionCode, name, setName, form, setForm, legalType, setLegalType, regionCode, setRegionCode, parentChurchName, setParentChurchName, newAddress, setNewAddress, newWard, setNewWard, pastorName, setPastorName, pastorRole, setPastorRole, pastorPhone, setPastorPhone, memberCount, setMemberCount, debouncedSearch, setDebouncedSearch, searchTimeout, params, navigate, churchIdParam, openedRouteChurch, fetchAvailablePastors, addPastorMutation, updatePastorAssignmentMutation, removePastorMutation, refreshChurchPastors, handleSearchChange, handleSearchSubmit, exportToExcel, printList, data, isPending, isFetching, churchList, totalChurches, createMutation, updateMembersMutation, updateChurchDetailsMutation, handleSaveChurch, popupChurchId, onPopupClose, nested, children };
 }

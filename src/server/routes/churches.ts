@@ -1,22 +1,21 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { asc, eq, inArray, and } from 'drizzle-orm';
+import { asc, eq, inArray, and, or, ilike, count, sql } from 'drizzle-orm';
 import { db } from '../../db';
 import { churches, regions, pastoralAssignments, pastors, churchBranches } from '../../db/schema';
 import { requireAdmin } from '../middleware/auth';
 import { matchesPrefix } from '../../lib/utils';
+import { normalizeSearchQuery } from '../../lib/vietnamese';
 
 const createChurchSchema = z.object({
   name: z.string().min(2).max(120),
   form: z.enum(['Chi hội', 'Điểm nhóm', 'Hội nhánh']),
   legalType: z.enum(['Chính thức', 'Nội bộ']).default('Chính thức'),
-  autonomy: z.enum(['Tự lập', 'Tự dưỡng']).nullable().optional(),
   regionCode: z.enum(['I', 'II', 'III', 'IV', 'V', 'VI']),
   parentChurchName: z.string().max(120).nullable().optional(),
   newAddress: z.string().min(3).max(220),
   newWard: z.string().min(2).max(80),
-  oldAddress: z.string().max(220).nullable().optional(),
   pastorName: z.string().max(100).nullable().optional(),
   pastorRole: z.enum(['Quản nhiệm', 'Kiêm nhiệm', 'Đặc trách']).default('Quản nhiệm'),
   pastorPhone: z.string().max(20).nullable().optional(),
@@ -29,9 +28,7 @@ const updateChurchSchema = z.object({
   memberCount: z.coerce.number().int().min(0).max(50000).optional(),
   regularAttendanceCount: z.coerce.number().int().min(0).max(50000).optional(),
   legalType: z.enum(['Chính thức', 'Nội bộ']).optional(),
-  autonomy: z.enum(['Tự lập', 'Tự dưỡng']).nullable().optional(),
   newAddress: z.string().min(3).max(220).optional(),
-  oldAddress: z.string().max(220).nullable().optional(),
   newWard: z.string().max(80).optional(),
   foundedYear: z.coerce.number().int().min(1900).max(2030).nullable().optional(),
   name: z.string().min(2).max(120).optional(),
@@ -89,7 +86,6 @@ export const churchesRoute = new Hono()
         code: `CH-${String(church.id).padStart(3, '0')}`,
         form: church.form,
         legalType: church.legalType,
-        autonomy: church.autonomy,
         name: church.name,
         shortName: church.name,
         parentChurchId: null,
@@ -97,8 +93,6 @@ export const churchesRoute = new Hono()
         regionCode: canonicalRegionCode(reg?.code),
         regionName: reg?.name ?? 'Khu vực I',
         foundedYear: church.foundedYear,
-        oldWard: null,
-        oldAddress: null,
         newAddress: church.newAddress,
         newWard: church.newWard,
         isInHcm: Boolean(church.province),
@@ -153,18 +147,48 @@ export const churchesRoute = new Hono()
     const form = c.req.query('form') || 'ALL';
     const legalType = c.req.query('legalType') || 'ALL';
     const province = c.req.query('province') || 'ALL';
-    const q = (c.req.query('q') || '').trim().toLowerCase();
+    const q = normalizeSearchQuery((c.req.query('q') || '').trim());
     const page = Math.max(Number(c.req.query('page')) || 1, 1);
     const limit = Math.max(Number(c.req.query('limit')) || 20, 1);
 
     if (!db) return c.json({ error: 'Database not available' }, 503);
 
-    const [allChurches, allRegions, allAssignments, allPastors, allBranches] = await Promise.all([
-      db.select().from(churches).orderBy(asc(churches.id)),
-      db.select().from(regions),
-      db.select().from(pastoralAssignments),
-      db.select().from(pastors),
-      db.select().from(churchBranches),
+    const offset = (page - 1) * limit;
+    const whereParts = [];
+    if (region !== 'ALL') whereParts.push(eq(regions.code, REGION_CODE_ALIASES[region] ?? region));
+    if (form !== 'ALL') whereParts.push(eq(churches.form, form));
+    if (legalType !== 'ALL') whereParts.push(eq(churches.legalType, legalType));
+    if (province !== 'ALL') whereParts.push(ilike(churches.province, `%${province}%`));
+    if (q) {
+      const term = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+      whereParts.push(or(
+        sql`search_normalize(${churches.name}) LIKE ${term} ESCAPE chr(92)`,
+        sql`exists (select 1 from pastoral_assignments pa join pastors p on p.id = pa.pastor_id where pa.church_id = ${churches.id} and search_normalize(p.search_text) LIKE ${term} ESCAPE chr(92))`,
+        sql`exists (select 1 from church_branches cb join churches parent on parent.id = cb.parent_church_id where cb.child_church_id = ${churches.id} and search_normalize(parent.name) LIKE ${term} ESCAPE chr(92))`,
+      )!);
+    }
+    const whereClause = whereParts.length ? and(...whereParts) : undefined;
+    const [totalResult] = await db.select({ count: count() })
+      .from(churches)
+      .leftJoin(regions, eq(regions.id, churches.regionId))
+      .where(whereClause);
+    const total = totalResult?.count ?? 0;
+    const rows = await db.select({ church: churches, reg: regions })
+      .from(churches)
+      .leftJoin(regions, eq(regions.id, churches.regionId))
+      .where(whereClause)
+      .orderBy(asc(churches.id))
+      .limit(limit)
+      .offset(offset);
+    const allChurches = rows.map((row) => row.church);
+    const allRegions = rows.map((row) => row.reg).filter((r): r is NonNullable<typeof r> => r !== null);
+    const churchIds = allChurches.map((church) => church.id);
+    const [allAssignments, allPastors, allBranches] = await Promise.all([
+      churchIds.length ? db.select().from(pastoralAssignments).where(inArray(pastoralAssignments.churchId, churchIds)) : [],
+      churchIds.length
+        ? db.select({ pastor: pastors }).from(pastoralAssignments).innerJoin(pastors, eq(pastors.id, pastoralAssignments.pastorId)).where(inArray(pastoralAssignments.churchId, churchIds)).then((rows) => rows.map((row) => row.pastor))
+        : [],
+      churchIds.length ? db.select().from(churchBranches).where(inArray(churchBranches.childChurchId, churchIds)) : [],
     ]);
 
     const regionMap = new Map(allRegions.map((r) => [r.id, r]));
@@ -172,6 +196,9 @@ export const churchesRoute = new Hono()
 
     // Build parent name lookup from churchBranches
     const churchMap = new Map(allChurches.map((c) => [c.id, c]));
+    const parentIds = [...new Set(allBranches.map((branch) => branch.parentChurchId))];
+    const parentRows = parentIds.length ? await db.select().from(churches).where(inArray(churches.id, parentIds)) : [];
+    for (const parent of parentRows) churchMap.set(parent.id, parent);
     const parentNameMap = new Map<number, string>();
     for (const b of allBranches) {
       const parent = churchMap.get(b.parentChurchId);
@@ -206,7 +233,7 @@ export const churchesRoute = new Hono()
       childCountMap.set(branch.parentChurchId, (childCountMap.get(branch.parentChurchId) ?? 0) + 1);
     }
 
-    let list = allChurches.map((item) => {
+    const list = allChurches.map((item) => {
       const reg = regionMap.get(item.regionId);
       const assign = assignmentByChurch.get(item.id);
       const pastor = assign ? pastorMap.get(assign.pastorId) : undefined;
@@ -218,7 +245,6 @@ export const churchesRoute = new Hono()
         code: `CH-${String(item.id).padStart(3, '0')}`,
         form: item.form,
         legalType: item.legalType,
-        autonomy: item.autonomy,
         name: item.name,
         shortName: item.name,
         parentChurchId: allBranches.find((branch) => branch.childChurchId === item.id)?.parentChurchId ?? null,
@@ -226,8 +252,6 @@ export const churchesRoute = new Hono()
         regionCode: reg?.code ?? 'I',
         regionName: reg?.name ?? 'Khu vực I',
         foundedYear: item.foundedYear,
-        oldWard: null,
-        oldAddress: null,
         newAddress: item.newAddress,
         newWard: item.newWard,
         province: item.province,
@@ -246,31 +270,12 @@ export const churchesRoute = new Hono()
       };
     });
 
-    if (province && province !== 'ALL') list = list.filter((x) => normalizeProvince(x.province) === normalizeProvince(province));
-    if (region !== 'ALL') list = list.filter((x) => {
-      const church = allChurches.find((item) => item.id === x.id);
-      const storedRegion = church ? regionMap.get(church.regionId)?.code : x.regionCode;
-      return canonicalRegionCode(storedRegion ?? x.regionCode) === canonicalRegionCode(region);
-    });
-    if (form !== 'ALL') list = list.filter((x) => x.form === form);
-    if (legalType !== 'ALL') list = list.filter((x) => x.legalType === legalType);
-    if (q) {
-      list = list.filter(
-        (item) =>
-          matchesPrefix(item.name, q) ||
-          (item.pastorName && matchesPrefix(item.pastorName, q)) ||
-          (item.parentChurchName && matchesPrefix(item.parentChurchName, q))
-      );
-    }
-
-    const start = (page - 1) * limit;
-    const pageList = list.slice(start, start + limit);
     return c.json({
-      churches: pageList,
-      total: list.length,
+      churches: list,
+      total,
       page,
       limit,
-      hasMore: start + limit < list.length,
+      hasMore: offset + limit < total,
     });
   })
   .post('/', requireAdmin(), zValidator('json', createChurchSchema), async (c) => {
@@ -287,7 +292,6 @@ export const churchesRoute = new Hono()
       .values({
         form: body.form,
         legalType: body.legalType,
-        autonomy: body.form === 'Chi hội' ? (body.autonomy ?? 'Tự dưỡng') : null,
         name: body.name.toUpperCase(),
         regionId: reg?.id ?? 1,
         foundedYear: body.foundedYear ?? 2026,

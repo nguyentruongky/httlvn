@@ -3,7 +3,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/form";
 import { User, X } from "lucide-react";
 
 export function ChurchEditDetailsForm(props: any) {
-  const { selectedChurch, churchPastors, availablePastors, pastorSearch, setPastorSearch, newPastorRole, editOldAddress, setEditOldAddress, editNewAddress, setEditNewAddress, editNewWard, setEditNewWard, editFoundedYear, setEditFoundedYear, editNote, setEditNote, editMemberCount, setEditMemberCount, editRegularAttendance, setEditRegularAttendance, editLegalType, setEditLegalType, editAutonomy, setEditAutonomy, editForm, editRegionCode, setEditRegionCode, name, autonomy, addPastorMutation, removePastorMutation, isPending } = props;
+  const { selectedChurch, churchPastors, availablePastors, pastorSearch, setPastorSearch, newPastorRole, editOldAddress, setEditOldAddress, editNewAddress, setEditNewAddress, editNewWard, setEditNewWard, editFoundedYear, setEditFoundedYear, editNote, setEditNote, editMemberCount, setEditMemberCount, editRegularAttendance, setEditRegularAttendance, editLegalType, setEditLegalType, editForm, editRegionCode, setEditRegionCode, name, addPastorMutation, removePastorMutation, isPending } = props;
   return (
     <>
 
@@ -24,24 +24,7 @@ export function ChurchEditDetailsForm(props: any) {
                       <option value="Chính thức">Chính thức</option>
                       <option value="Nội bộ">Nội bộ</option>
                     </Select>
-                    {editForm === "Chi hội" && (
-                      <div className="mt-3">
-                        <Label htmlFor="edit-autonomy">Tự trị</Label>
-                        <Select
-                          id="edit-autonomy"
-                          value={editAutonomy}
-                          onChange={(e) =>
-                            setEditAutonomy(
-                              e.target.value as "Tự lập" | "Tự dưỡng",
-                            )
-                          }
-                          className="w-full"
-                        >
-                          <option value="Tự lập">Tự lập</option>
-                          <option value="Tự dưỡng">Tự dưỡng</option>
-                        </Select>
-                      </div>
-                    )}
+
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-white p-4">
                     <Label htmlFor="edit-founded-year">Năm thành lập</Label>
@@ -103,15 +86,6 @@ export function ChurchEditDetailsForm(props: any) {
                     />
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <Label htmlFor="edit-old-address">Địa chỉ cũ</Label>
-                    <Input
-                      id="edit-old-address"
-                      type="text"
-                      value={editOldAddress}
-                      onChange={(e) => setEditOldAddress(e.target.value)}
-                      placeholder="Nhập địa chỉ trước sáp nhập (nếu có)..."
-                      className="w-full text-slate-500"
-                    />
                   </div>
                 </div>
 
@@ -203,7 +177,7 @@ export function ChurchEditDetailsForm(props: any) {
                                   onClick={() =>
                                     removePastorMutation.mutate({
                                       churchId: selectedChurch!.id,
-                                      assignmentId: p.id,
+                                      assignmentId: p.assignmentId,
                                     })
                                   }
                                   disabled={removePastorMutation.isPending}

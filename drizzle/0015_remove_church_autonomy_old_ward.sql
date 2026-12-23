@@ -1,0 +1,3 @@
+ALTER TABLE churches
+  DROP COLUMN IF EXISTS autonomy,
+  DROP COLUMN IF EXISTS old_ward;

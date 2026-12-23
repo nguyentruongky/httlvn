@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import type { PastorPreview } from "@/components/details/detail-popup-context";
 import type { PastorItem } from "@/pages/PastorPage";
-import { api } from "@/lib/api";
+import { readCachedPastors } from "@/lib/home-directory-cache";
 
 export function usePastorDetail(pastor?: PastorPreview) {
-  const queryClient = useQueryClient();
   const [selectedPerson, setSelectedPerson] = useState<PastorItem | null>(() =>
     pastor
       ? { id: null, title: null, phone: null, histories: [], assignments: [], ...pastor }
@@ -31,16 +29,10 @@ export function usePastorDetail(pastor?: PastorPreview) {
 
     const load = async () => {
       try {
-        const identifier = pastor.id != null ? String(pastor.id) : encodeURIComponent(pastor.name);
-        const detail = await queryClient.fetchQuery({
-          queryKey: ["pastor-detail", identifier],
-          staleTime: 5 * 60 * 1000,
-          queryFn: async () => {
-            const response = await api.api["giao-pham"][":identifier"].$get({ param: { identifier } });
-            if (!response.ok) throw new Error("Failed to load pastor");
-            return (await response.json()).pastor;
-          },
-        });
+        const detail = (await readCachedPastors()).find((item) =>
+          pastor.id != null ? item.id === pastor.id : item.name === pastor.name,
+        );
+        if (!detail) throw new Error("Pastor is not available in the local directory");
         if (!active) return;
         setSelectedPerson((previous) => ({
           ...previous,
@@ -63,7 +55,7 @@ export function usePastorDetail(pastor?: PastorPreview) {
     };
     void load();
     return () => { active = false; };
-  }, [pastor, queryClient]);
+  }, [pastor]);
 
   return { selectedPerson, setSelectedPerson, detailError, detailLoading };
 }

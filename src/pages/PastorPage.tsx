@@ -11,7 +11,6 @@ import { displayPastorName } from "@/lib/utils";
 import { PastorListCard } from "@/components/pastors/PastorListCard";
 import {
   usePastorDirectory,
-  useInfiniteScroll,
 } from "@/hooks/use-pastor-directory";
 import { OrganizationDetailSheet } from "@/components/pastors/OrganizationDetailSheet";
 import { usePastorDetail } from "@/hooks/use-pastor-detail";
@@ -42,6 +41,10 @@ export type PastorItem = {
     sortOrder: number;
   }[];
   assignments: {
+    assignmentId?: number;
+    isPrimary?: boolean;
+    assignmentType?: string;
+    workName?: string | null;
     churchId: number | null;
     organizationId: number | null;
     churchName: string;
@@ -80,8 +83,6 @@ export function PastorPage({
   const { selectedPerson, setSelectedPerson, detailError, detailLoading } =
     usePastorDetail(pastor);
   const [selectedOrganization, setSelectedOrganization] = useState<any>(null);
-  const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const editState = usePastorEditState();
   const {
@@ -108,17 +109,12 @@ export function PastorPage({
     editChurchNote,
   } = editState;
 
-  useEffect(() => {
-    return () => {
-      if (debounceTimeout.current) clearTimeout(debounceTimeout.current);
-    };
-  }, []);
-
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setSearch(val);
-    if (debounceTimeout.current) clearTimeout(debounceTimeout.current);
-    debounceTimeout.current = setTimeout(() => setDebouncedSearch(val), 1000);
+    setSearch(e.target.value);
+  };
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setDebouncedSearch(search.trim());
   };
 
   const {
@@ -126,12 +122,7 @@ export function PastorPage({
     total: totalPastors,
     isPending,
     isFetching,
-    fetchNextPage,
-    hasNextPage,
   } = usePastorDirectory(debouncedSearch, !pastor);
-  useInfiniteScroll(loadMoreRef, Boolean(hasNextPage), () => {
-    void fetchNextPage();
-  });
 
   const handleChurchClick = (churchId: number | null) => {
     if (!churchId) return;
@@ -307,6 +298,7 @@ export function PastorPage({
             <DirectorySearchBar
               value={search}
               onChange={handleSearchChange}
+              onSubmit={handleSearchSubmit}
               placeholder="Tìm tên Mục sư, Truyền đạo, số điện thoại hoặc Hội Thánh..."
             />
 
@@ -330,12 +322,6 @@ export function PastorPage({
                     onOrganizationClick={handleOrganizationClick}
                   />
                 ))}
-                {isFetching && pastorList.length > 0 && (
-                  <div className="text-center py-4 text-sm text-slate-500 leading-tight">
-                    Đang tải thêm…
-                  </div>
-                )}
-                <div ref={loadMoreRef} className="h-px" />
               </div>
             )}
           </>
