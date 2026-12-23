@@ -7,6 +7,7 @@ import {
 import { api } from "@/lib/api";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { DirectorySearchBar } from "@/components/details/DirectorySearchBar";
+import { DirectoryCardSkeleton } from "@/components/details/DirectoryCardSkeleton";
 import { displayPastorName } from "@/lib/utils";
 import { PastorListCard } from "@/components/pastors/PastorListCard";
 import {
@@ -303,14 +304,7 @@ export function PastorPage({
             />
 
             {isPending && pastorList.length === 0 ? (
-              <div className="space-y-3">
-                {[1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className="h-24 rounded-xl bg-white border border-slate-200/70 animate-pulse"
-                  />
-                ))}
-              </div>
+              <DirectoryCardSkeleton />
             ) : (
               <div className="space-y-3">
                 {pastorList.map((person) => (

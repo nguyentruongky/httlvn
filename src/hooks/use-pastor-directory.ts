@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { RefObject } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { PastorItem } from "@/pages/PastorPage";
@@ -35,6 +35,22 @@ function writePage(key: string, page: PastorPageResult) {
 }
 
 export function usePastorDirectory(search: string, enabled: boolean) {
+  const [preview, setPreview] = useState<PastorItem[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    setPreview([]);
+    void readCachedPastors().then(async (cached) => {
+      if (cached.length) return;
+      const params = new URLSearchParams({ page: '1', limit: '5' });
+      if (search) params.set('q', search);
+      const response = await fetch(`/api/giao-pham?${params}`);
+      if (!response.ok) return;
+      const body = await response.json() as PastorPageResult;
+      if (active) setPreview(body.pastor);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [enabled, search]);
   const query = useInfiniteQuery<PastorPageResult>({
     enabled,
     queryKey: ["pastor", search],
@@ -63,7 +79,7 @@ export function usePastorDirectory(search: string, enabled: boolean) {
 
   return {
     ...query,
-    pastors,
+    pastors: pastors.length ? pastors : query.isPending ? preview : pastors,
     total: query.data?.pages.at(-1)?.total ?? pastors.length,
   };
 }

@@ -1,6 +1,7 @@
 import { DirectorySearchBar } from "@/components/details/DirectorySearchBar";
 import { cn } from "@/lib/utils";
 import { ChurchListCard } from "@/components/churches/ChurchListCard";
+import { DirectoryCardSkeleton } from "@/components/details/DirectoryCardSkeleton";
 import type { useChurchesPageModel } from "@/hooks/use-churches-page-model";
 
 type Model = ReturnType<typeof useChurchesPageModel>;
@@ -82,14 +83,7 @@ export function ChurchDirectoryView({ model }: { model: Model }) {
 
       {/* Congregation Cards */}
       {(isPending || isFetching) && churchList.length === 0 ? (
-        <div className="space-y-3">
-          {[1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="h-28 rounded-xl bg-white border border-slate-200/70 animate-pulse"
-            />
-          ))}
-        </div>
+        <DirectoryCardSkeleton />
       ) : churchList.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <p className="text-xs font-medium text-slate-900">
