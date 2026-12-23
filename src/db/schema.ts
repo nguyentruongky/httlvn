@@ -10,6 +10,7 @@ import {
   real,
   index,
   primaryKey,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const searchDocuments = pgTable(
@@ -177,6 +178,37 @@ export const churches = pgTable(
   (table) => ({
     regionIdx: index("churches_region_idx").on(table.regionId),
     nameIdx: index("churches_name_idx").on(table.name),
+  }),
+);
+
+export const ministryContacts = pgTable(
+  "ministry_contacts",
+  {
+    id: serial("id").primaryKey(),
+    period: text("period").notNull(),
+    department: text("department").notNull(),
+    name: text("name").notNull(),
+    note: text("note"),
+    pastorId: integer("pastor_id").references(() => pastors.id, {
+      onDelete: "set null",
+    }),
+    churchId: integer("church_id").references(() => churches.id, {
+      onDelete: "set null",
+    }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => ({
+    periodNameIdx: uniqueIndex("ministry_contacts_period_name_idx").on(
+      table.period,
+      table.name,
+    ),
+    periodDepartmentIdx: index("ministry_contacts_period_department_idx").on(
+      table.period,
+      table.department,
+    ),
   }),
 );
 

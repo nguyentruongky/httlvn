@@ -149,7 +149,7 @@ const detailLabels: Record<string, string> = {
   action: "Thao tác",
   rawAssignmentText: "Ghi chú",
   isPrimary: "Nhiệm sở chính",
-  department: "Ban mục vụ",
+  department: "Mục vụ",
   personName: "Họ tên",
   email: "Email",
   phone: "Điện thoại",

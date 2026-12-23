@@ -27,6 +27,7 @@ const navItems = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isFormRoute = pathname.startsWith("/de-nghi-chinh-sua/") || pathname === "/muc-vu/bo-sung-thong-tin";
   const user = getUser();
   const visibleNavItems = user?.role === "admin" ? [...navItems, { to: "/admin/edit-requests" as const, label: "Duyệt chỉnh sửa", icon: ShieldCheck }] : navItems;
 
@@ -93,14 +94,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Workspace */}
-      <main className="flex-1 md:pl-64 pb-28 md:pb-12">
-        <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-8">
+      <main className={`${isFormRoute ? "h-fit w-full min-w-0 flex-none self-start overflow-x-hidden pb-0" : "min-w-0 flex-1 pb-28 md:pb-12"} md:pl-64`}>
+        <div className={isFormRoute ? "w-full" : "mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-8"}>
           {children}
         </div>
       </main>
 
       {/* Mobile Fixed Bottom Tab Bar */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 flex md:hidden items-center justify-around border-t border-slate-200/80 bg-white/95 backdrop-blur-md min-h-[4.5rem] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <nav className={`fixed bottom-0 inset-x-0 z-30 ${isFormRoute ? "hidden" : "flex"} md:hidden items-center justify-around border-t border-slate-200/80 bg-white/95 backdrop-blur-md min-h-[4.5rem] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]`}>
         {visibleNavItems.filter((item) => item.to !== "/admin/edit-requests").map((item) => {
           const Icon = item.icon;
           const active = pathname === item.to || (item.to === "/muc-vu" && pathname.startsWith("/muc-vu/"));

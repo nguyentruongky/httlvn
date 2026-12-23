@@ -15,8 +15,21 @@ export type MinistryContactRequest = {
   phone: string;
 };
 
-type MinistryFormStep = "department" | "church" | "name" | "note" | "email" | "phone";
-const ministryFormSteps: MinistryFormStep[] = ["department", "church", "name", "note", "email", "phone"];
+type MinistryFormStep =
+  | "department"
+  | "church"
+  | "name"
+  | "note"
+  | "email"
+  | "phone";
+const ministryFormSteps: MinistryFormStep[] = [
+  "department",
+  "church",
+  "name",
+  "note",
+  "email",
+  "phone",
+];
 
 type MinistryContactStepViewProps = {
   departments: string[];
@@ -57,7 +70,7 @@ export function MinistryContactStepView({
   const currentStepIndex = ministryFormSteps.indexOf(step);
 
   const stepPrompts: Record<MinistryFormStep, string> = {
-    department: "Bạn muốn bổ sung cho ban mục vụ nào?",
+    department: "Bạn muốn bổ sung cho mục vụ nào?",
     church: "Hội Thánh của bạn là gì?",
     name: "Ai là người phụ trách?",
     note: "Vai trò hoặc ghi chú của người này là gì?",
@@ -102,14 +115,17 @@ export function MinistryContactStepView({
       return;
     }
     if (step === "email" && email.trim()) {
-      const input = document.getElementById(`${idPrefix}-ministry-person-email`) as HTMLInputElement | null;
+      const input = document.getElementById(
+        `${idPrefix}-ministry-person-email`,
+      ) as HTMLInputElement | null;
       if (input && !input.checkValidity()) {
         input.reportValidity();
         return;
       }
     }
     const index = ministryFormSteps.indexOf(step);
-    if (index < ministryFormSteps.length - 1) setStep(ministryFormSteps[index + 1]);
+    if (index < ministryFormSteps.length - 1)
+      setStep(ministryFormSteps[index + 1]);
   };
 
   const previousStep = () => {
@@ -157,23 +173,49 @@ export function MinistryContactStepView({
   const renderFooter = () => (
     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
       {step === "phone" ? (
-        <Button type="submit" form={formId} variant="primary" disabled={submitting} className="min-h-12 w-full sm:flex-1">
+        <Button
+          type="submit"
+          form={formId}
+          variant="primary"
+          disabled={submitting}
+          className="min-h-12 w-full sm:flex-1"
+        >
           <Send className="h-4 w-4" />
           {submitting ? "Đang gửi…" : "Gửi thông tin"}
         </Button>
       ) : step !== "department" && step !== "church" ? (
-        <Button type="button" variant="primary" disabled={submitting} onClick={nextStep} className="min-h-12 w-full sm:flex-1">
+        <Button
+          type="button"
+          variant="primary"
+          disabled={submitting}
+          onClick={nextStep}
+          className="min-h-12 w-full sm:flex-1"
+        >
           Tiếp theo
         </Button>
       ) : null}
       <div className="flex items-center justify-between sm:ml-auto sm:justify-end sm:gap-3">
         {step !== "department" ? (
-          <Button type="button" variant="ghost" disabled={submitting} onClick={previousStep} className="px-0 text-slate-600 hover:bg-transparent">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={submitting}
+            onClick={previousStep}
+            className="px-0 text-slate-600 hover:bg-transparent"
+          >
             ← Quay lại
           </Button>
-        ) : <span />}
+        ) : (
+          <span />
+        )}
         {onCancel && (
-          <Button type="button" variant="ghost" disabled={submitting} onClick={onCancel} className="px-0 text-slate-500 hover:bg-transparent">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={submitting}
+            onClick={onCancel}
+            className="px-0 text-slate-500 hover:bg-transparent"
+          >
             Hủy
           </Button>
         )}
@@ -188,7 +230,8 @@ export function MinistryContactStepView({
           Bổ sung thông tin người phụ trách
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-500">
-          Thông tin sẽ được gửi để quản trị viên duyệt trước khi cập nhật danh sách.
+          Thông tin sẽ được gửi để quản trị viên duyệt trước khi cập nhật danh
+          sách.
         </p>
       </header>
       <form
@@ -210,7 +253,9 @@ export function MinistryContactStepView({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Thông tin người phụ trách</span>
-            <span>{currentStepIndex + 1} / {ministryFormSteps.length}</span>
+            <span>
+              {currentStepIndex + 1} / {ministryFormSteps.length}
+            </span>
           </div>
           <div
             role="progressbar"
@@ -229,15 +274,26 @@ export function MinistryContactStepView({
             ))}
           </div>
         </div>
-        <section ref={stepContentRef} className="space-y-5" aria-labelledby={promptId}>
-          <h2 id={promptId} className="text-2xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+        <section
+          ref={stepContentRef}
+          className="space-y-5"
+          aria-labelledby={promptId}
+        >
+          <h2
+            id={promptId}
+            className="text-2xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-3xl"
+          >
             {stepPrompts[step]}
           </h2>
           {stepHints[step] && (
             <p className="-mt-3 text-sm text-slate-500">{stepHints[step]}</p>
           )}
           {step === "department" && (
-            <div role="listbox" aria-labelledby={promptId} className="space-y-2">
+            <div
+              role="listbox"
+              aria-labelledby={promptId}
+              className="space-y-2"
+            >
               {departments.map((item) => (
                 <button
                   key={item}
@@ -253,7 +309,12 @@ export function MinistryContactStepView({
                   className={`flex min-h-14 w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-base transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.99] motion-reduce:transform-none ${department === item ? "border-indigo-300 bg-indigo-50 font-medium text-indigo-900" : "border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:bg-slate-50"}`}
                 >
                   {item}
-                  <span aria-hidden="true" className="ml-3 text-lg text-slate-400">›</span>
+                  <span
+                    aria-hidden="true"
+                    className="ml-3 text-lg text-slate-400"
+                  >
+                    ›
+                  </span>
                 </button>
               ))}
             </div>
@@ -272,20 +333,31 @@ export function MinistryContactStepView({
                   className="h-12 rounded-xl pl-9 text-base"
                 />
               </div>
-              <div role="listbox" aria-labelledby={promptId} className="max-h-[45svh] space-y-2 overflow-y-auto overscroll-contain">
-                {filteredChurches.length ? filteredChurches.map((church) => (
-                  <button
-                    key={church.id}
-                    type="button"
-                    role="option"
-                    aria-selected={String(church.id) === churchId}
-                    onClick={() => chooseChurch(church)}
-                    className="flex min-h-14 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-base text-slate-700 transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.99] hover:border-indigo-200 hover:bg-slate-50 motion-reduce:transform-none"
-                  >
-                    {church.name}
-                    <span aria-hidden="true" className="ml-3 text-lg text-slate-400">›</span>
-                  </button>
-                )) : (
+              <div
+                role="listbox"
+                aria-labelledby={promptId}
+                className="max-h-[45svh] space-y-2 overflow-y-auto overscroll-contain"
+              >
+                {filteredChurches.length ? (
+                  filteredChurches.map((church) => (
+                    <button
+                      key={church.id}
+                      type="button"
+                      role="option"
+                      aria-selected={String(church.id) === churchId}
+                      onClick={() => chooseChurch(church)}
+                      className="flex min-h-14 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-base text-slate-700 transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.99] hover:border-indigo-200 hover:bg-slate-50 motion-reduce:transform-none"
+                    >
+                      {church.name}
+                      <span
+                        aria-hidden="true"
+                        className="ml-3 text-lg text-slate-400"
+                      >
+                        ›
+                      </span>
+                    </button>
+                  ))
+                ) : (
                   <p className="px-3 py-3 text-sm text-slate-500">
                     {churchesLoading
                       ? "Đang tải danh sách Hội Thánh..."
@@ -299,15 +371,63 @@ export function MinistryContactStepView({
               </div>
             </div>
           )}
-          {step === "name" && <Input id={`${idPrefix}-ministry-person-name`} aria-labelledby={promptId} autoComplete="name" required maxLength={200} value={personName} onChange={(event) => setPersonName(event.target.value)} placeholder="Nhập họ và tên" className="h-14 rounded-xl px-4 text-lg" />}
-          {step === "note" && <Input id={`${idPrefix}-ministry-person-note`} aria-labelledby={promptId} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Nhập vai trò hoặc ghi chú" className="h-14 rounded-xl px-4 text-lg" />}
-          {step === "email" && <Input id={`${idPrefix}-ministry-person-email`} aria-labelledby={promptId} type="email" autoComplete="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" className="h-14 rounded-xl px-4 text-lg" />}
-          {step === "phone" && <Input id={`${idPrefix}-ministry-person-phone`} aria-labelledby={promptId} type="tel" autoComplete="tel" maxLength={50} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Nhập số điện thoại" className="h-14 rounded-xl px-4 text-lg" />}
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {step === "name" && (
+            <Input
+              id={`${idPrefix}-ministry-person-name`}
+              aria-labelledby={promptId}
+              autoComplete="name"
+              required
+              maxLength={200}
+              value={personName}
+              onChange={(event) => setPersonName(event.target.value)}
+              placeholder="Nhập họ và tên"
+              className="h-14 rounded-xl px-4 text-lg"
+            />
+          )}
+          {step === "note" && (
+            <Input
+              id={`${idPrefix}-ministry-person-note`}
+              aria-labelledby={promptId}
+              maxLength={300}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="Nhập vai trò hoặc ghi chú"
+              className="h-14 rounded-xl px-4 text-lg"
+            />
+          )}
+          {step === "email" && (
+            <Input
+              id={`${idPrefix}-ministry-person-email`}
+              aria-labelledby={promptId}
+              type="email"
+              autoComplete="email"
+              maxLength={254}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="name@example.com"
+              className="h-14 rounded-xl px-4 text-lg"
+            />
+          )}
+          {step === "phone" && (
+            <Input
+              id={`${idPrefix}-ministry-person-phone`}
+              aria-labelledby={promptId}
+              type="tel"
+              autoComplete="tel"
+              maxLength={50}
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder="Nhập số điện thoại"
+              className="h-14 rounded-xl px-4 text-lg"
+            />
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
+          )}
         </section>
-        <div className="border-t border-slate-100 pt-4">
-          {renderFooter()}
-        </div>
+        <div className="border-t border-slate-100 pt-4">{renderFooter()}</div>
       </form>
     </section>
   );

@@ -9,6 +9,7 @@ import { departmentsRoute } from "./routes/departments";
 import { pastorRoute } from "./routes/pastor";
 import { lessonsRoute } from "./routes/lessons";
 import { authRoute } from "./routes/auth";
+import { ministryContactsRoute } from "./routes/ministry-contacts";
 
 import { editRequestsRoute } from "./routes/edit-requests";
 
@@ -46,6 +47,7 @@ const routes = app
   .route("/search", searchRoute)
   .route("/churches", churchesRoute)
   .route("/departments", departmentsRoute)
+  .route("/ministry-contacts", ministryContactsRoute)
   .route("/giao-pham", pastorRoute)
   .route("/lessons", lessonsRoute);
 

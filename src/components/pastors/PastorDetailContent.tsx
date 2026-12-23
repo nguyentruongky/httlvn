@@ -195,42 +195,47 @@ function PersonalInfoSection({
         title="Thông tin cá nhân"
       />
       {loading && !hasAnyInfo ? (
-        <div className="flex flex-col items-start gap-2" aria-label="Đang tải thông tin cá nhân">
+        <div
+          className="flex flex-col items-start gap-2"
+          aria-label="Đang tải thông tin cá nhân"
+        >
           <SkeletonBlock className="h-3 w-24" />
           <SkeletonBlock className="h-3 w-40" />
           <SkeletonBlock className="h-3 w-48" />
         </div>
-      ) : hasAnyInfo && (
-        <div className="flex flex-col items-start gap-2">
-          {person.namSinh && (
-            <span className="text-xs text-slate-600 leading-tight">
-              Năm sinh:{" "}
-              <strong className="font-semibold text-slate-800">
-                {person.namSinh}
-              </strong>
-            </span>
-          )}
-          {person.phone && (
-            <a
-              href={`tel:${person.phone}`}
-              className="inline-flex items-center gap-1 text-xs text-slate-600 hover:underline cursor-pointer leading-tight"
-            >
-              <span>Điện thoại:</span>
-              <strong className="font-mono font-semibold text-slate-800">
-                {person.phone}
-              </strong>
-            </a>
-          )}
-          {person.email && (
-            <a
-              href={`mailto:${person.email}`}
-              className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 hover:underline cursor-pointer leading-tight"
-            >
-              <Mail className="h-3 w-3 text-slate-500 shrink-0" />
-              <span>{person.email}</span>
-            </a>
-          )}
-        </div>
+      ) : (
+        hasAnyInfo && (
+          <div className="flex flex-col items-start gap-2">
+            {person.namSinh && (
+              <span className="text-xs text-slate-600 leading-tight">
+                Năm sinh:{" "}
+                <strong className="font-semibold text-slate-800">
+                  {person.namSinh}
+                </strong>
+              </span>
+            )}
+            {person.phone && (
+              <a
+                href={`tel:${person.phone}`}
+                className="inline-flex items-center gap-1 text-xs text-slate-600 hover:underline cursor-pointer leading-tight"
+              >
+                <span>Điện thoại:</span>
+                <strong className="font-mono font-semibold text-slate-800">
+                  {person.phone}
+                </strong>
+              </a>
+            )}
+            {person.email && (
+              <a
+                href={`mailto:${person.email}`}
+                className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 hover:underline cursor-pointer leading-tight"
+              >
+                <Mail className="h-3 w-3 text-slate-500 shrink-0" />
+                <span>{person.email}</span>
+              </a>
+            )}
+          </div>
+        )
       )}
     </section>
   );

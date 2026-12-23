@@ -9,7 +9,7 @@ export const LEADERSHIP_MEMBERS = [
   },
   {
     id: 2,
-    role: "Phó Trưởng ban",
+    role: "Phó ban",
     name: "Mục sư Võ Hoàng Sinh Nhựt",
     responsibilities: "Trưởng khu vực 1",
     sortOrder: 1,

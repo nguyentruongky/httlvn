@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ChevronLeft } from "lucide-react";
 import {
   churchFields,
   pastorFields,
@@ -12,10 +14,7 @@ import { Button } from "@/components/ui/button";
 import { RoleSelect } from "./RoleSelect";
 import { Input, Label } from "@/components/ui/form";
 import { displayChurchName, displayPastorName } from "@/lib/utils";
-import {
-  SheetBodyReplacement,
-  SheetHeaderAction,
-} from "@/components/ui/responsive-sheet";
+import { SheetHeaderAction } from "@/components/ui/responsive-sheet";
 
 export interface PastorHistoryDraft {
   id: string;
@@ -63,11 +62,17 @@ export function EditRequestForm({
   headerAction = false,
   initialPastors = [],
   initialPositions = [],
+  page = false,
+  forceOpen = false,
+  onExit,
 }: {
   targetType: "church" | "pastor";
   targetId: number;
   values: Record<string, unknown>;
   headerAction?: boolean;
+  page?: boolean;
+  forceOpen?: boolean;
+  onExit?: () => void;
   initialPastors?: { id: number | null; name: string; role: string }[];
   initialPositions?: {
     historyId?: number;
@@ -78,11 +83,14 @@ export function EditRequestForm({
   }[];
 }) {
   const id = useId();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [isDesktop, setIsDesktop] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(
+    () => window.matchMedia("(min-width: 768px)").matches,
+  );
   const [histories, setHistories] = useState<PastorHistoryDraft[]>([
     createEmptyHistory(),
   ]);
@@ -93,6 +101,26 @@ export function EditRequestForm({
   const originalHistories = useRef<PastorHistoryDraft[]>([]);
   const originalPastors = useRef<ChurchPastorUpdateDraft[]>([]);
   const handleOpen = () => {
+    const desktopPopup = window.matchMedia("(min-width: 768px)").matches;
+    if (!page && !desktopPopup) {
+      const key = `${targetType}-${targetId}`;
+      sessionStorage.setItem(
+        `edit-request:${key}`,
+        JSON.stringify({
+          targetType,
+          targetId,
+          values,
+          initialPastors,
+          initialPositions,
+          returnTo: window.location.pathname + window.location.search,
+        }),
+      );
+      void navigate({
+        to: "/de-nghi-chinh-sua/$target",
+        params: { target: key },
+      });
+      return;
+    }
     const drafts = initialPastors.map((pastor, index) => ({
       id: `pastor-${pastor.id}-${index}`,
       pastorId: pastor.id ?? undefined,
@@ -114,6 +142,16 @@ export function EditRequestForm({
     setMessage("");
     setOpen(true);
   };
+
+  useLayoutEffect(() => {
+    if (page) handleOpen();
+  }, [page]);
+
+  useEffect(() => {
+    if (!forceOpen) return;
+    const frame = requestAnimationFrame(() => handleOpen());
+    return () => cancelAnimationFrame(frame);
+  }, [forceOpen]);
 
   const fields = targetType === "church" ? churchFields : pastorFields;
   const fieldEntries = Object.entries(fields);
@@ -186,6 +224,10 @@ export function EditRequestForm({
   };
 
   const handleClose = () => {
+    if (page) {
+      onExit?.();
+      return;
+    }
     setOpen(false);
     setError("");
     setHistories([createEmptyHistory()]);
@@ -193,26 +235,10 @@ export function EditRequestForm({
   };
 
   const formContent = (
-    <div
-      onClick={(e) => {
-        e.stopPropagation();
-        if (isDesktop && e.target === e.currentTarget && !busy) {
-          handleClose();
-        }
-      }}
-      className={
-        isDesktop
-          ? "fixed inset-0 z-100 flex items-start justify-center overflow-y-auto overscroll-contain p-6 outline-none"
-          : "w-full"
-      }
-    >
+    <div className={page ? "w-full" : "w-full max-w-4xl rounded-2xl"}>
       <form
         onClick={(e) => e.stopPropagation()}
-        className={
-          isDesktop
-            ? "my-auto flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
-            : "w-full space-y-6 rounded-xl border border-slate-200 bg-white p-4"
-        }
+        className={`flex w-full flex-col bg-white ${page ? "" : "rounded-2xl border border-slate-200 shadow-xl"}`}
         onSubmit={async (event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
@@ -370,7 +396,7 @@ export function EditRequestForm({
           className={
             isDesktop
               ? "flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white px-8 py-5"
-              : "flex items-start justify-between gap-4 border-b border-slate-200 pb-4"
+              : "flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white px-4 py-4"
           }
         >
           <div className="min-w-0 flex-1">
@@ -399,7 +425,7 @@ export function EditRequestForm({
             </p>
           </div>
 
-          {isDesktop && (
+          {(!page || forceOpen) && (
             <button
               type="button"
               disabled={busy}
@@ -413,13 +439,7 @@ export function EditRequestForm({
         </div>
 
         {/* Scrollable Body */}
-        <div
-          className={
-            isDesktop
-              ? "min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 py-6"
-              : ""
-          }
-        >
+        <div className={`${isDesktop ? "px-8 py-6" : "px-4 py-5"} ${page ? "hide-scrollbar" : ""}`}>
           <fieldset disabled={busy} className="space-y-6 md:space-y-7">
             {/* 1. Core Fields */}
             <div className="space-y-4">
@@ -729,10 +749,10 @@ export function EditRequestForm({
           className={
             isDesktop
               ? "flex shrink-0 items-center justify-end gap-3 border-t border-slate-200 bg-white px-8 py-4"
-              : "flex flex-col-reverse gap-2.5 border-t border-slate-200 pt-4"
+              : `flex shrink-0 flex-col-reverse gap-2.5 border-t border-slate-200 bg-white px-4 ${page ? "pt-4 pb-0" : "py-4"}`
           }
         >
-          <Button
+          {!page && <Button
             type="button"
             variant="ghost"
             disabled={busy}
@@ -740,11 +760,11 @@ export function EditRequestForm({
             className="h-10 w-full rounded-lg  bg-white text-sm font-medium text-slate-400 shadow-none hover:bg-slate-50 md:w-auto md:px-5"
           >
             Hủy
-          </Button>
+          </Button>}
           <Button
             type="submit"
             disabled={busy}
-            className="h-10 w-full rounded-lg bg-slate-900 text-sm font-medium text-white shadow-none hover:bg-slate-800 md:w-auto md:px-6"
+            className={`h-10 w-full rounded-lg bg-slate-900 text-sm font-medium text-white shadow-none hover:bg-slate-800 md:w-auto md:px-6 ${page ? "mb-4" : ""}`}
           >
             {busy ? "Đang gửi…" : "Gửi yêu cầu"}
           </Button>
@@ -752,6 +772,28 @@ export function EditRequestForm({
       </form>
     </div>
   );
+
+  if (page) {
+    return (
+      <div className="hide-scrollbar w-full bg-white">
+        <button
+          type="button"
+          onClick={handleClose}
+          className="flex h-12 items-center gap-1 pl-4 pt-2 text-base text-slate-700 md:hidden"
+        >
+          <ChevronLeft className="h-5 w-5" /> Quay lại
+        </button>
+        {message ? (
+          <div role="status" className="space-y-4">
+            <p>{message}</p>
+            <Button onClick={onExit}>Quay lại</Button>
+          </div>
+        ) : (
+          formContent
+        )}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -800,35 +842,16 @@ export function EditRequestForm({
         </div>
       )}
 
-      {open &&
-        (isDesktop && typeof document !== "undefined" ? (
-          <DialogPrimitive.Root
-            open={open}
-            onOpenChange={(nextOpen) => {
-              if (!nextOpen && !busy) handleClose();
-            }}
-          >
-            <DialogPrimitive.Portal>
-              <DialogPrimitive.Overlay className="fixed inset-0 z-100 bg-slate-950/45 backdrop-blur-[1px]" />
-              <DialogPrimitive.Content
-                asChild
-                aria-labelledby={`${id}-title`}
-                aria-describedby={`${id}-description`}
-                onEscapeKeyDown={(event) => {
-                  // Keep Escape from closing the underlying detail sheet.
-                  event.stopPropagation();
-                  if (busy) event.preventDefault();
-                }}
-              >
-                {formContent}
-              </DialogPrimitive.Content>
-            </DialogPrimitive.Portal>
-          </DialogPrimitive.Root>
-        ) : headerAction ? (
-          <SheetBodyReplacement>{formContent}</SheetBodyReplacement>
-        ) : (
-          formContent
-        ))}
+      {open && !page && (
+        <DialogPrimitive.Root open onOpenChange={(next) => { if (!next && !busy) handleClose(); }}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="edit-request-overlay fixed inset-0 z-100 bg-slate-950/45 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 duration-200" />
+            <DialogPrimitive.Content aria-labelledby={`${id}-title`} className="edit-request-content fixed inset-0 z-100 flex items-center justify-center overflow-y-auto p-4 sm:p-6 outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 duration-200" onEscapeKeyDown={(event) => { event.stopPropagation(); if (busy) event.preventDefault(); }} onClick={(event) => { if (event.target === event.currentTarget && !busy) handleClose(); }}>
+              <div className="hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-4xl overflow-y-auto rounded-2xl sm:max-h-[calc(100dvh-3rem)]">{formContent}</div>
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+      )}
     </div>
   );
 }

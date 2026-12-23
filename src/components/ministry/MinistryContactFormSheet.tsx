@@ -1,9 +1,17 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Input, Label, LabeledInput, LabeledSelect } from "@/components/ui/form";
+import {
+  Input,
+  Label,
+  LabeledInput,
+  LabeledSelect,
+} from "@/components/ui/form";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { normalizeSearchQuery } from "@/lib/vietnamese";
-import type { MinistryChurchOption, MinistryContactRequest } from "./MinistryContactStepView";
+import type {
+  MinistryChurchOption,
+  MinistryContactRequest,
+} from "./MinistryContactStepView";
 
 type MinistryContactFormSheetProps = {
   open: boolean;
@@ -73,7 +81,9 @@ export function MinistryContactFormSheet({
       return;
     }
     if (email.trim()) {
-      const emailInput = document.getElementById(`${idPrefix}-ministry-person-email`) as HTMLInputElement | null;
+      const emailInput = document.getElementById(
+        `${idPrefix}-ministry-person-email`,
+      ) as HTMLInputElement | null;
       if (emailInput && !emailInput.checkValidity()) {
         emailInput.reportValidity();
         return;
@@ -140,12 +150,14 @@ export function MinistryContactFormSheet({
       >
         <LabeledSelect
           id="ministry-department"
-          label="Ban mục vụ"
+          label="Mục vụ"
           value={department}
           onChange={(event) => setDepartment(event.target.value)}
         >
           {departments.map((item) => (
-            <option key={item} value={item}>{item}</option>
+            <option key={item} value={item}>
+              {item}
+            </option>
           ))}
         </LabeledSelect>
 
@@ -153,12 +165,18 @@ export function MinistryContactFormSheet({
           className="relative min-w-0"
           onBlur={(event) => {
             const nextTarget = event.relatedTarget;
-            if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+            if (
+              !(nextTarget instanceof Node) ||
+              !event.currentTarget.contains(nextTarget)
+            ) {
               setChurchPickerOpen(false);
             }
           }}
         >
-          <Label htmlFor={churchSearchId} className="mb-1 block text-xs font-semibold tracking-wide text-slate-600">
+          <Label
+            htmlFor={churchSearchId}
+            className="mb-1 block text-xs font-semibold tracking-wide text-slate-600"
+          >
             Hội Thánh
           </Label>
           <Input
@@ -185,24 +203,26 @@ export function MinistryContactFormSheet({
               aria-label="Danh sách Hội Thánh"
               className="absolute inset-x-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
             >
-              {filteredChurches.length ? filteredChurches.slice(0, 40).map((church) => (
-                <button
-                  key={church.id}
-                  type="button"
-                  role="option"
-                  aria-selected={String(church.id) === churchId}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setChurchId(String(church.id));
-                    setChurchSearch(church.name);
-                    setChurchPickerOpen(false);
-                    setError("");
-                  }}
-                  className="block min-h-10 w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-indigo-50"
-                >
-                  {church.name}
-                </button>
-              )) : (
+              {filteredChurches.length ? (
+                filteredChurches.slice(0, 40).map((church) => (
+                  <button
+                    key={church.id}
+                    type="button"
+                    role="option"
+                    aria-selected={String(church.id) === churchId}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setChurchId(String(church.id));
+                      setChurchSearch(church.name);
+                      setChurchPickerOpen(false);
+                      setError("");
+                    }}
+                    className="block min-h-10 w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-indigo-50"
+                  >
+                    {church.name}
+                  </button>
+                ))
+              ) : (
                 <p className="px-3 py-2 text-sm text-slate-500">
                   {churchesLoading
                     ? "Đang tải danh sách Hội Thánh..."

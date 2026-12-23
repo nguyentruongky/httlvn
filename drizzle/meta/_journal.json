@@ -134,6 +134,20 @@
       "when": 1798416000000,
       "tag": "0018_directory_search_version",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798502400000,
+      "tag": "0019_ministry_contacts_2027_2028",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798588800000,
+      "tag": "0020_2027_2028_ministry_contact_emails",
+      "breakpoints": true
     }
   ]
 }

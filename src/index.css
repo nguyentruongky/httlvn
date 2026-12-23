@@ -96,6 +96,67 @@
   to { transform: translateY(100%); }
 }
 
+@keyframes edit-route-push {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes ministry-page-exit {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+.ministry-page-enter {
+  animation: edit-route-push 280ms ease-out;
+}
+
+.ministry-page-leave {
+  pointer-events: none;
+  animation: ministry-page-exit 280ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ministry-page-enter, .ministry-page-leave {
+    animation-duration: 0.01ms;
+  }
+}
+
+@keyframes edit-request-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes edit-request-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.edit-request-overlay[data-state="open"],
+.edit-request-content[data-state="open"] {
+  animation: edit-request-fade-in 180ms ease-out both;
+}
+
+.edit-request-overlay[data-state="closed"],
+.edit-request-content[data-state="closed"] {
+  animation: edit-request-fade-out 160ms ease-in both;
+}
+
+@keyframes edit-route-pop {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.edit-route-pop-transition {
+  min-height: 100%;
+  animation: edit-route-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.edit-route-transition {
+  height: fit-content;
+  min-height: 0;
+  animation: edit-route-push 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .responsive-sheet-overlay[data-state="open"] {
   animation: sheet-overlay-in 220ms ease-out;
 }
@@ -149,6 +210,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .edit-request-overlay,
+  .edit-request-content {
+    animation-duration: 0.01ms !important;
+  }
   .responsive-sheet-overlay,
   .responsive-sheet-content {
     animation-duration: 0.01ms !important;
