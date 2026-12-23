@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
 import { EditRequestForm } from "@/components/details/EditRequestForm";
-import { Building2, Church, Mail, Shield, UserRound } from "lucide-react";
+import {
+  Building2,
+  CalendarDays,
+  Church,
+  Mail,
+  Phone,
+  Shield,
+  UserRound,
+} from "lucide-react";
 import type { PastorItem } from "@/pages/PastorPage";
 import { displayChurchName } from "@/lib/utils";
 
@@ -191,7 +199,7 @@ function PersonalInfoSection({
   return (
     <section>
       <SectionHeading
-        icon={<UserRound className="h-3.5 w-3.5 text-indigo-600" />}
+        icon={<UserRound className="h-3.5 w-3.5 text-slate-900" />}
         title="Thông tin cá nhân"
       />
       {loading && !hasAnyInfo ? (
@@ -207,8 +215,11 @@ function PersonalInfoSection({
         hasAnyInfo && (
           <div className="flex flex-col items-start gap-2">
             {person.namSinh && (
-              <span className="text-xs text-slate-600 leading-tight">
-                Năm sinh:{" "}
+              <span className="inline-flex items-center gap-1 text-xs text-slate-600 leading-tight">
+                <CalendarDays
+                  className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                  aria-hidden="true"
+                />
                 <strong className="font-semibold text-slate-800">
                   {person.namSinh}
                 </strong>
@@ -219,7 +230,7 @@ function PersonalInfoSection({
                 href={`tel:${person.phone}`}
                 className="inline-flex items-center gap-1 text-xs text-slate-600 hover:underline cursor-pointer leading-tight"
               >
-                <span>Điện thoại:</span>
+                <Phone className="h-3 w-3 text-slate-400" />{" "}
                 <strong className="font-mono font-semibold text-slate-800">
                   {person.phone}
                 </strong>
@@ -269,10 +280,10 @@ function AssignmentCard({
     >
       <div className="flex items-center gap-2">
         {isInteractive && (
-          <Church className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+          <Church className="h-3.5 w-3.5 text-slate-900 shrink-0" />
         )}
         {isOrg && (
-          <Building2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+          <Building2 className="h-3.5 w-3.5 text-slate-900 shrink-0" />
         )}
         <div className="line-clamp-2 wrap-break-word text-xs font-medium text-slate-900 leading-tight">
           {displayTitle}
@@ -302,7 +313,7 @@ function AssignmentsSection({
   return (
     <section className="mt-10">
       <SectionHeading
-        icon={<Church className="h-3.5 w-3.5 text-indigo-600" />}
+        icon={<Church className="h-3.5 w-3.5 text-slate-900" />}
         title={`Công tác / Chức vụ${countSuffix}`}
       />
       {showLoadingSkeleton ? (
@@ -359,7 +370,7 @@ function MinistryHistorySection({
   return (
     <section className="mt-5 pt-4">
       <SectionHeading
-        icon={<Shield className="h-3.5 w-3.5 text-indigo-600" />}
+        icon={<Shield className="h-3.5 w-3.5 text-slate-900" />}
         title="Quá trình hầu việc Chúa"
       />
       <div className="ml-1 border-l border-slate-200">

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Church, Loader2, Search, UserRound } from 'lucide-react';
+import { Church, Loader2, UserRound } from 'lucide-react';
 import { useDetailPopups } from '@/components/details/detail-popup-context';
 import { normalizeSearchQuery } from '@/lib/vietnamese';
+import { SearchBar } from '@/components/ui/search-bar';
 
 import { readHomeDirectory, loadHomeDirectory, type HomeSearchResult } from '@/lib/home-directory-cache';
 
@@ -65,20 +66,18 @@ export function HomeSearch({ onSearchModeChange, dashboardReady }: HomeSearchPro
 
   return (
     <section aria-label="Tìm kiếm Hội Thánh và giáo phẩm" className="w-full">
-      <form onSubmit={submitSearch} role="search" className="relative">
-        <label htmlFor="home-search" className="sr-only">Tìm Hội Thánh hoặc giáo phẩm</label>
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-        <input id="home-search" type="search" value={input}
-          onChange={(event) => {
-            setInput(event.target.value);
-            if (!event.target.value) clearSearch();
-          }}
-          onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-            if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault();
-          }}
-          placeholder="Tìm Hội Thánh hoặc giáo phẩm"
-          className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
-      </form>
+      <SearchBar
+        id="home-search"
+        value={input}
+        onChange={(event) => setInput(event.target.value)}
+        onSubmit={submitSearch}
+        onClear={clearSearch}
+        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+          if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault();
+        }}
+        placeholder="Tìm Hội Thánh hoặc giáo phẩm"
+        tone="emerald"
+      />
       {query && (
         <div className="mt-5 space-y-2">
           <h2 className="text-base font-semibold text-slate-900">Kết quả tìm kiếm</h2>

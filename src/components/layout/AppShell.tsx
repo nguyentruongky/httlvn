@@ -112,7 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 "flex flex-1 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[11px] leading-tight font-medium transition-transform active:scale-95",
                 active
-                  ? "text-indigo-600"
+                  ? "text-slate-900"
                   : "text-slate-400 hover:text-slate-600",
               )}
             >

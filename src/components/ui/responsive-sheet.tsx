@@ -4,9 +4,15 @@ import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 
 const HeaderActionContext = React.createContext<HTMLDivElement | null>(null);
+const MobileHeaderActionContext = React.createContext<HTMLDivElement | null>(null);
 
 export function SheetHeaderAction({ children }: { children: React.ReactNode }) {
   const target = React.useContext(HeaderActionContext);
+  return target ? createPortal(children, target) : null;
+}
+
+export function SheetMobileHeaderAction({ children }: { children: React.ReactNode }) {
+  const target = React.useContext(MobileHeaderActionContext);
   return target ? createPortal(children, target) : null;
 }
 
@@ -68,6 +74,7 @@ export function ResponsiveSheet({
 }: ResponsiveSheetProps) {
   const [visible, setVisible] = React.useState(open);
   const closing = React.useRef(false);
+  const touchStart = React.useRef<{ x: number; y: number } | null>(null);
   React.useEffect(() => {
     if (open) {
       closing.current = false;
@@ -86,13 +93,15 @@ export function ResponsiveSheet({
     }
   };
   const [headerActionTarget, setHeaderActionTarget] = React.useState<HTMLDivElement | null>(null);
+  const [mobileHeaderActionTarget, setMobileHeaderActionTarget] = React.useState<HTMLDivElement | null>(null);
   const [bodyReplacementTarget, setBodyReplacementTarget] = React.useState<HTMLDivElement | null>(null);
   const [bodyReplaced, setBodyReplaced] = React.useState(false);
   const bodyReplacement = React.useMemo(() => ({ target: bodyReplacementTarget, setActive: setBodyReplaced }), [bodyReplacementTarget]);
   return (
     <BodyReplacementContext.Provider value={bodyReplacement}>
       <HeaderActionContext.Provider value={headerActionTarget}>
-        <DialogPrimitive.Root open={visible} onOpenChange={handleOpenChange}>
+        <MobileHeaderActionContext.Provider value={mobileHeaderActionTarget}>
+          <DialogPrimitive.Root open={visible} onOpenChange={handleOpenChange}>
           <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay
               className="responsive-sheet-overlay fixed inset-0 bg-slate-950/45 backdrop-blur-xs"
@@ -101,6 +110,40 @@ export function ResponsiveSheet({
             <DialogPrimitive.Content
               aria-label={title}
               className={`responsive-sheet-content fixed flex flex-col border-slate-200 bg-white shadow-xl md:inset-x-auto md:bottom-auto md:left-1/2 md:h-auto md:w-full md:max-w-lg md:overflow-hidden md:rounded-2xl md:border ${mobileFullScreen ? "mobile-full-screen inset-0 h-svh overflow-x-hidden overflow-y-auto overscroll-contain rounded-none border-0" : "inset-x-0 bottom-0 overflow-hidden rounded-t-3xl border"} ${desktopPosition === "top" ? "md:top-6" : "md:top-1/2"}`}
+              onTouchStart={(event) => {
+                if (mobileFullScreen || !window.matchMedia("(max-width: 767px)").matches) {
+                  touchStart.current = null;
+                  return;
+                }
+                const touch = event.touches[0];
+                const target = event.target;
+                const scrollArea =
+                  target instanceof HTMLElement
+                    ? target.closest<HTMLElement>("[data-responsive-sheet-scroll]")
+                    : null;
+                if (!touch || (scrollArea && scrollArea.scrollTop > 0)) {
+                  touchStart.current = null;
+                  return;
+                }
+                touchStart.current = { x: touch.clientX, y: touch.clientY };
+              }}
+              onTouchEnd={(event) => {
+                const start = touchStart.current;
+                const touch = event.changedTouches[0];
+                touchStart.current = null;
+                if (
+                  !mobileFullScreen &&
+                  start &&
+                  touch &&
+                  touch.clientY - start.y >= 88 &&
+                  Math.abs(touch.clientX - start.x) < 100
+                ) {
+                  handleOpenChange(false);
+                }
+              }}
+              onTouchCancel={() => {
+                touchStart.current = null;
+              }}
               onAnimationEnd={(event) => {
                 if (event.target === event.currentTarget && event.currentTarget.dataset.state === "closed" && closing.current) {
                   closing.current = false;
@@ -127,6 +170,10 @@ export function ResponsiveSheet({
                       {description}
                     </DialogPrimitive.Description>
                   )}
+                  <div
+                    ref={setMobileHeaderActionTarget}
+                    className="mt-2 empty:hidden md:hidden"
+                  />
                 </div>
                 <div ref={setHeaderActionTarget} className="shrink-0 self-start empty:hidden" />
                 {showCloseButton && (
@@ -140,6 +187,7 @@ export function ResponsiveSheet({
               </header>
               <div
                 className={mobileFullScreen ? "mobile-full-screen-body min-h-0 flex-none overflow-visible p-5 pb-safe md:flex-auto md:touch-pan-y md:overflow-y-auto md:overscroll-contain md:p-6" : "min-h-0 flex-auto touch-pan-y overflow-y-auto overscroll-contain p-5 pb-safe md:p-6"}
+                data-responsive-sheet-scroll={!mobileFullScreen ? "" : undefined}
                 style={{ WebkitOverflowScrolling: 'touch' }}
               >
                 <div hidden={bodyReplaced} className="space-y-5">
@@ -174,7 +222,8 @@ export function ResponsiveSheet({
               )}
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
-        </DialogPrimitive.Root>
+          </DialogPrimitive.Root>
+        </MobileHeaderActionContext.Provider>
       </HeaderActionContext.Provider>
     </BodyReplacementContext.Provider>
   );

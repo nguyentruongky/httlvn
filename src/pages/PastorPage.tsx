@@ -6,9 +6,9 @@ import {
 } from "@/components/details/detail-popup-context";
 import { api } from "@/lib/api";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { DirectorySearchBar } from "@/components/details/DirectorySearchBar";
+import { SearchBar } from "@/components/ui/search-bar";
 import { DirectoryCardSkeleton } from "@/components/details/DirectoryCardSkeleton";
-import { displayPastorName } from "@/lib/utils";
+import { displayChurchName, displayPastorName } from "@/lib/utils";
 import { PastorListCard } from "@/components/pastors/PastorListCard";
 import {
   usePastorDirectory,
@@ -19,6 +19,7 @@ import { usePastorEditState } from "@/hooks/use-pastor-edit-state";
 import { PastorEditForm } from "@/components/pastors/PastorEditForm";
 import { ChurchEditForm } from "@/components/pastors/ChurchEditForm";
 import { PastorDetailContent } from "@/components/pastors/PastorDetailContent";
+import { DirectoryPageFrame } from "@/components/details/DirectoryPageFrame";
 
 export type PastorItem = {
   id: number | null;
@@ -281,43 +282,45 @@ export function PastorPage({
     });
   };
 
+  const selectedChurchAssignment =
+    selectedPerson?.assignments.find(
+      (assignment) => assignment.isPrimary && assignment.churchId !== null,
+    ) ??
+    selectedPerson?.assignments.find(
+      (assignment) => assignment.churchId !== null,
+    );
+
   return (
     <>
-      <div className="space-y-5">
+      <div>
         {!pastor && (
           <>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 leading-tight">
-                Danh Bộ Giáo Phẩm ({totalPastors})
-              </h1>
-              <p className="text-sm text-slate-500 mt-1 leading-snug">
-                Mục sư Quản nhiệm, Kiêm nhiệm & Truyền đạo Đặc trách tại KV
-                TP.HCM
-              </p>
-            </div>
-
-            <DirectorySearchBar
-              value={search}
-              onChange={handleSearchChange}
-              onSubmit={handleSearchSubmit}
-              placeholder="Tìm tên Mục sư, Truyền đạo, số điện thoại hoặc Hội Thánh..."
-            />
-
-            {isPending && pastorList.length === 0 ? (
-              <DirectoryCardSkeleton />
-            ) : (
-              <div className="space-y-3">
-                {pastorList.map((person) => (
-                  <PastorListCard
-                    key={person.name}
-                    pastor={person}
-                    onOpen={() => openPastor(person)}
-                    onChurchClick={handleChurchClick}
-                    onOrganizationClick={handleOrganizationClick}
-                  />
-                ))}
-              </div>
-            )}
+            <DirectoryPageFrame
+              title={`Danh Bộ Giáo Phẩm (${totalPastors})`}
+              subtitle="Mục sư Quản nhiệm, Kiêm nhiệm & Truyền đạo Đặc trách tại KV TP.HCM"
+            >
+              <SearchBar
+                value={search}
+                onChange={handleSearchChange}
+                onSubmit={handleSearchSubmit}
+                placeholder="Tìm tên Mục sư, Truyền đạo, số điện thoại hoặc Hội Thánh..."
+              />
+              {isPending && pastorList.length === 0 ? (
+                <DirectoryCardSkeleton />
+              ) : (
+                <div className="space-y-3">
+                  {pastorList.map((person) => (
+                    <PastorListCard
+                      key={person.name}
+                      pastor={person}
+                      onOpen={() => openPastor(person)}
+                      onChurchClick={handleChurchClick}
+                      onOrganizationClick={handleOrganizationClick}
+                    />
+                  ))}
+                </div>
+              )}
+            </DirectoryPageFrame>
           </>
         )}
         {/* Pastor Detail Sheet */}
@@ -336,6 +339,14 @@ export function PastorPage({
             selectedPerson
               ? displayPastorName(selectedPerson.title, selectedPerson.name)
               : ""
+          }
+          description={
+            selectedChurchAssignment
+              ? displayChurchName(
+                  selectedChurchAssignment.form,
+                  selectedChurchAssignment.churchName,
+                )
+              : undefined
           }
         >
           {detailError && (

@@ -66,6 +66,71 @@ type MinistryContactRecord = MinistryLeader & {
   department: string;
 };
 
+type MinistryPageCache = {
+  contacts: MinistryContactRecord[];
+  approvedContacts: SubmittedContact[];
+};
+
+const MINISTRY_PAGE_CACHE_KEY = "httlvn:ministry-page:v1";
+const MINISTRY_FORM_DEPARTMENT_KEY = "httlvn:ministry-form-department:v1";
+
+function readMinistryFormDepartment() {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.sessionStorage.getItem(MINISTRY_FORM_DEPARTMENT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function readMinistryPageCache(): MinistryPageCache | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const cached = JSON.parse(
+      window.localStorage.getItem(MINISTRY_PAGE_CACHE_KEY) ?? "null",
+    ) as Partial<MinistryPageCache> | null;
+    if (
+      !cached ||
+      !Array.isArray(cached.contacts) ||
+      !Array.isArray(cached.approvedContacts)
+    )
+      return undefined;
+    return {
+      contacts: cached.contacts as MinistryContactRecord[],
+      approvedContacts: cached.approvedContacts as SubmittedContact[],
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+function groupMinistries(contacts: MinistryContactRecord[]): Ministry[] {
+  const groups = new Map<string, Ministry>();
+  for (const contact of contacts) {
+    const ministry = groups.get(contact.department) ?? {
+      name: contact.department,
+      leader: null,
+      workers: [],
+    };
+    const person: MinistryLeader = {
+      name: contact.name,
+      note: contact.note,
+      email: contact.email,
+      phone: contact.phone,
+      church: contact.church,
+    };
+    if (!ministry.leader) ministry.leader = person;
+    else ministry.workers.push(person);
+    groups.set(contact.department, ministry);
+  }
+  return [...groups.values()];
+}
+
+function formatChurchName(church: string | null) {
+  if (!church) return "";
+  return /^Hội Thánh\b/i.test(church) ? church : `Hội Thánh ${church}`;
+}
+
 function ContactValue({
   type,
   value,
@@ -101,16 +166,21 @@ export function MinistryPage({
   const contactRoute =
     !directoryOnly && pathname === "/muc-vu/bo-sung-thong-tin";
   const [leaving, setLeaving] = useState(false);
-  const [ministries, setMinistries] = useState<Ministry[]>([]);
+  const [pageCache] = useState(readMinistryPageCache);
+  const [ministryContacts, setMinistryContacts] = useState<
+    MinistryContactRecord[]
+  >(pageCache?.contacts ?? []);
+  const ministries = groupMinistries(ministryContacts);
   const [selectedName, setSelectedName] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [departmentOptionsOpen, setDepartmentOptionsOpen] = useState(false);
   const [churchOptionsOpen, setChurchOptionsOpen] = useState(false);
-  const [formDepartment, setFormDepartment] = useState("");
+  const [formDepartment, setFormDepartment] = useState(readMinistryFormDepartment);
   const [churchId, setChurchId] = useState("");
   const [churchSearch, setChurchSearch] = useState("");
   const churchFieldRef = useRef<HTMLDivElement>(null);
   const churchSearchRef = useRef<HTMLInputElement>(null);
+  const contactRouteSwipeStart = useRef<{ x: number; y: number } | null>(null);
   const churchSearchFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -125,7 +195,7 @@ export function MinistryPage({
   const [formMessage, setFormMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [approvedContacts, setApprovedContacts] = useState<SubmittedContact[]>(
-    [],
+    pageCache?.approvedContacts ?? [],
   );
   const [persistedChurchOptions] = useState(readChurchOptionsCache);
 
@@ -167,6 +237,14 @@ export function MinistryPage({
 
   const selectedMinistry =
     ministries.find(({ name }) => name === selectedName) ?? ministries[0];
+  const ministryPeople = selectedMinistry
+    ? [
+        ...selectedMinistry.workers,
+        ...approvedContacts.filter(
+          (contact) => contact.department === selectedName,
+        ),
+      ]
+    : [];
   const filteredChurches = churches.filter((church) =>
     normalizeSearchQuery(church.name).startsWith(
       normalizeSearchQuery(churchSearch.trim()),
@@ -200,6 +278,11 @@ export function MinistryPage({
 
   const dismissForm = () => {
     if (contactRoute) {
+      try {
+        window.sessionStorage.removeItem(MINISTRY_FORM_DEPARTMENT_KEY);
+      } catch {
+        // The current component state still carries the selected department.
+      }
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         void navigate({ to: "/muc-vu" });
       } else setLeaving(true);
@@ -216,36 +299,26 @@ export function MinistryPage({
     fetch("/api/ministry-contacts")
       .then(async (response) => {
         if (!response.ok) throw new Error("Không thể tải danh sách mục vụ.");
-        return response.json() as Promise<{ contacts: MinistryContactRecord[] }>;
+        return response.json() as Promise<{
+          contacts: MinistryContactRecord[];
+        }>;
       })
       .then((result) => {
         if (!active) return;
-        const groups = new Map<string, Ministry>();
-        for (const contact of result.contacts) {
-          const ministry = groups.get(contact.department) ?? {
-            name: contact.department,
-            leader: null,
-            workers: [],
-          };
-          const person: MinistryLeader = {
-            name: contact.name,
-            note: contact.note,
-            email: contact.email,
-            phone: contact.phone,
-            church: contact.church,
-          };
-          if (!ministry.leader) ministry.leader = person;
-          else ministry.workers.push(person);
-          groups.set(contact.department, ministry);
-        }
-        const rows = [...groups.values()];
-        setMinistries(rows);
-        setSelectedName((current) => rows.some((item) => item.name === current) ? current : rows[0]?.name ?? "");
-        setFormDepartment((current) => rows.some((item) => item.name === current) ? current : rows[0]?.name ?? "");
+        setMinistryContacts(result.contacts);
+        const rows = groupMinistries(result.contacts);
+        setSelectedName((current) =>
+          rows.some((item) => item.name === current)
+            ? current
+            : (rows[0]?.name ?? ""),
+        );
+        setFormDepartment((current) =>
+          rows.some((item) => item.name === current)
+            ? current
+            : (rows[0]?.name ?? ""),
+        );
       })
-      .catch(() => {
-        if (active) setMinistries([]);
-      });
+      .catch(() => {});
     fetch("/api/edit-requests/ministry-contacts")
       .then(async (response) => {
         if (!response.ok)
@@ -255,16 +328,33 @@ export function MinistryPage({
       .then((result) => {
         if (active) setApprovedContacts(result.contacts);
       })
-      .catch(() => {
-        if (active) setApprovedContacts([]);
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
-  const loadChurches = async () => {
-    setFormDepartment(selectedName);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        MINISTRY_PAGE_CACHE_KEY,
+        JSON.stringify({ contacts: ministryContacts, approvedContacts }),
+      );
+    } catch {
+      // Restricted or full storage must not block the directory.
+    }
+  }, [ministryContacts, approvedContacts]);
+
+  const loadChurches = async (
+    department = selectedMinistry?.name ?? selectedName,
+  ) => {
+    setFormDepartment(department);
+    try {
+      window.sessionStorage.setItem(MINISTRY_FORM_DEPARTMENT_KEY, department);
+    } catch {
+      // Navigation can still continue with the current in-memory selection.
+    }
     setFormError("");
     if (window.matchMedia("(max-width: 767px)").matches) {
       void navigate({ to: "/muc-vu/bo-sung-thong-tin" });
@@ -352,6 +442,11 @@ export function MinistryPage({
       setFormMessage(
         `Đã gửi thông tin (#${result.id}). Thông tin sẽ được cập nhật sau khi quản trị viên phê duyệt.${result.notificationSent ? "" : " Yêu cầu đã được lưu nhưng chưa gửi được email thông báo."}`,
       );
+      try {
+        window.sessionStorage.removeItem(MINISTRY_FORM_DEPARTMENT_KEY);
+      } catch {
+        // The submitted request already contains its selected department.
+      }
       setFormOpen(false);
       if (contactRoute) setLeaving(true);
       else resetForm();
@@ -377,7 +472,7 @@ export function MinistryPage({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={loadChurches}
+                  onClick={() => loadChurches()}
                   className="h-auto min-h-0 w-auto justify-end px-0 py-0 text-blue-600 underline underline-offset-2 hover:bg-transparent hover:text-blue-700"
                 >
                   Bổ sung thông tin
@@ -686,6 +781,29 @@ export function MinistryPage({
       {contactRoute && (
         <section
           className={`relative z-10 min-h-svh w-full bg-white ${leaving ? "ministry-page-leave" : "ministry-page-enter"}`}
+          onTouchStart={(event) => {
+            const touch = event.touches[0];
+            contactRouteSwipeStart.current =
+              touch && touch.clientY <= 120
+                ? { x: touch.clientX, y: touch.clientY }
+                : null;
+          }}
+          onTouchEnd={(event) => {
+            const start = contactRouteSwipeStart.current;
+            const touch = event.changedTouches[0];
+            contactRouteSwipeStart.current = null;
+            if (
+              start &&
+              touch &&
+              touch.clientY - start.y >= 72 &&
+              Math.abs(touch.clientX - start.x) < 100
+            ) {
+              dismissForm();
+            }
+          }}
+          onTouchCancel={() => {
+            contactRouteSwipeStart.current = null;
+          }}
           onAnimationEnd={(event) => {
             if (event.target === event.currentTarget && leaving)
               void navigate({ to: "/muc-vu" });
@@ -699,7 +817,7 @@ export function MinistryPage({
             <ChevronLeft className="h-5 w-5" />
             Quay lại
           </button>
-          <h1 className="px-4 pb-4 text-xl font-bold">
+          <h1 className="px-4 pb-4 text-xl font-bold mt-2">
             Thông tin người phụ trách
           </h1>
           <form
@@ -830,84 +948,99 @@ export function MinistryPage({
 
       {!contactRoute && selectedMinistry && (
         <section className="space-y-4">
-          {selectedMinistry.leader && <Card className="border-indigo-100 bg-indigo-50/60 p-4 sm:p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
-              Trưởng mục vụ
-            </p>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <div>
-                <p className="font-semibold text-slate-900">
-                  {selectedMinistry.leader.name}
-                </p>
-                <p className="mt-0.5 text-sm text-slate-600">
-                  {selectedMinistry.leader.church}
-                </p>
-                {selectedMinistry.leader.note && (
-                  <p className="mt-1 text-sm text-slate-500">
-                    {selectedMinistry.leader.note}
+          {selectedMinistry.leader && (
+            <Card className="border-indigo-100 bg-indigo-50/60 p-4 sm:p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                Trưởng mục vụ
+              </p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <p className="font-semibold text-slate-900">
+                    {selectedMinistry.leader.name}
                   </p>
-                )}
-              </div>
-              <div className="flex min-w-0 flex-col items-start gap-2">
-                {selectedMinistry.leader.email && (
-                  <ContactValue
-                    type="email"
-                    value={selectedMinistry.leader.email}
-                  />
-                )}
-                {selectedMinistry.leader.phone && (
-                  <ContactValue
-                    type="phone"
-                    value={selectedMinistry.leader.phone}
-                  />
-                )}
-              </div>
-            </div>
-          </Card>}
-
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-100 px-4 py-3">
-              <h3 className="font-semibold text-slate-800">
-                Nhân sự phụ trách tại các Hội Thánh
-              </h3>
-            </div>
-            <div className="divide-y divide-slate-100">
-              {[
-                ...selectedMinistry.workers,
-                ...approvedContacts.filter(
-                  (contact) => contact.department === selectedName,
-                ),
-              ].map((person) => (
-                <article
-                  key={
-                    "requestId" in person
-                      ? `contact-${person.requestId}`
-                      : person.email
-                  }
-                  className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:gap-x-6"
-                >
-                  <div>
-                    <p className="font-medium text-slate-900">{person.name}</p>
-                    <p className="mt-0.5 text-sm text-slate-600">
-                      {person.church}
+                  <p className="mt-0.5 text-sm text-slate-600">
+                    {formatChurchName(selectedMinistry.leader.church)}
+                  </p>
+                  {selectedMinistry.leader.note && (
+                    <p className="mt-1 text-sm text-slate-500">
+                      {selectedMinistry.leader.note}
                     </p>
-                    {person.note && (
-                      <p className="mt-1 text-sm text-slate-500">
-                        {person.note}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex min-w-0 flex-col items-start gap-2">
-                    {person.email && (
-                      <ContactValue type="email" value={person.email} />
-                    )}
-                    {person.phone && (
-                      <ContactValue type="phone" value={person.phone} />
-                    )}
-                  </div>
-                </article>
-              ))}
+                  )}
+                </div>
+                <div className="flex min-w-0 flex-col items-start gap-2">
+                  {selectedMinistry.leader.email && (
+                    <ContactValue
+                      type="email"
+                      value={selectedMinistry.leader.email}
+                    />
+                  )}
+                  {selectedMinistry.leader.phone && (
+                    <ContactValue
+                      type="phone"
+                      value={selectedMinistry.leader.phone}
+                    />
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
+
+          <div className="overflow-hidden rounded-xl">
+            <div className="px-4 py-3">
+              <h2 className="text-base font-semibold text-slate-900">
+                Nhân sự phụ trách tại các Hội Thánh
+              </h2>
             </div>
+            {ministryPeople.length === 0 ? (
+              <div className="flex flex-col items-start gap-3 px-4 pb-4">
+                <p className="text-sm text-slate-500">
+                  Chưa có nhân sự phụ trách nào được cập nhật.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => loadChurches(selectedMinistry.name)}
+                >
+                  Bổ sung thông tin
+                </Button>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {ministryPeople.map((person) => (
+                  <article
+                    key={
+                      "requestId" in person
+                        ? `contact-${person.requestId}`
+                        : person.email
+                    }
+                    className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:gap-x-6"
+                  >
+                    <div>
+                      <p className="font-medium text-slate-900">
+                        {person.name}
+                      </p>
+                      <p className="mt-0.5 text-sm text-slate-600">
+                        {formatChurchName(person.church)}
+                      </p>
+                      {person.note && (
+                        <p className="mt-1 text-sm text-slate-500">
+                          {person.note}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-col items-start gap-2">
+                      {person.email && (
+                        <ContactValue type="email" value={person.email} />
+                      )}
+                      {person.phone && (
+                        <ContactValue type="phone" value={person.phone} />
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}

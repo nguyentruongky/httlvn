@@ -14,7 +14,10 @@ import { Button } from "@/components/ui/button";
 import { RoleSelect } from "./RoleSelect";
 import { Input, Label } from "@/components/ui/form";
 import { displayChurchName, displayPastorName } from "@/lib/utils";
-import { SheetHeaderAction } from "@/components/ui/responsive-sheet";
+import {
+  SheetHeaderAction,
+  SheetMobileHeaderAction,
+} from "@/components/ui/responsive-sheet";
 
 export interface PastorHistoryDraft {
   id: string;
@@ -803,7 +806,7 @@ export function EditRequestForm({
           : "w-full border-t border-slate-200 pt-5"
       }
     >
-      {headerAction && (!open || isDesktop) && (
+      {headerAction && isDesktop && (!open || isDesktop) && (
         <SheetHeaderAction>
           <button
             type="button"
@@ -814,6 +817,17 @@ export function EditRequestForm({
             Đề nghị chỉnh sửa
           </button>
         </SheetHeaderAction>
+      )}
+      {headerAction && !isDesktop && !open && !message && (
+        <SheetMobileHeaderAction>
+          <button
+            type="button"
+            onClick={handleOpen}
+            className="cursor-pointer py-1 text-left text-xs font-medium text-blue-600 underline underline-offset-2 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            Đề nghị chỉnh sửa
+          </button>
+        </SheetMobileHeaderAction>
       )}
       {!headerAction && !open && !message && (
         <Button

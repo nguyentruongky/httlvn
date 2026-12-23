@@ -132,7 +132,7 @@ export function ChurchDetailSheet(props: any) {
                     <p className="text-[11px] font-semibold uppercase text-indigo-600 tracking-wider leading-none mb-2">
                       Địa chỉ sau sáp nhập 2026
                     </p>
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm font-medium text-slate-900 leading-tight">
+                    <div className="min-w-0 text-sm font-medium text-slate-900 leading-tight">
                       {selectedChurch.newAddress ? (
                         <>
                           <span>{selectedChurch.newAddress}</span>
@@ -140,7 +140,7 @@ export function ChurchDetailSheet(props: any) {
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedChurch.newAddress)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-indigo-600 hover:underline"
+                            className="ml-2 inline text-indigo-600 hover:underline"
                           >
                             Xem bản đồ
                           </a>
@@ -285,7 +285,7 @@ export function ChurchDetailSheet(props: any) {
                         }}
                         className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 cursor-pointer hover:bg-slate-50"
                       >
-                        <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                        <User className="h-3.5 w-3.5 text-slate-900 shrink-0" />
                         <div className="min-w-0">
                           <span className="line-clamp-2 max-w-full wrap-break-word text-left text-sm font-medium text-slate-900 leading-tight">
                             {displayPastorName(
@@ -353,7 +353,7 @@ export function ChurchDetailSheet(props: any) {
                           className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3"
                         >
                           <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                            <User className="h-3.5 w-3.5 text-slate-900 shrink-0" />
                             <div className="min-w-0">
                               <button
                                 type="button"
@@ -530,7 +530,7 @@ export function ChurchDetailSheet(props: any) {
                     }
                     className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 cursor-pointer hover:bg-slate-50"
                   >
-                    <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                    <User className="h-3.5 w-3.5 text-slate-900 shrink-0" />
                     <div className="min-w-0">
                       <span className="line-clamp-2 max-w-full wrap-break-word text-sm font-medium text-slate-900 leading-tight">
                         {displayPastorName(selectedChurch.pastorTitle, selectedChurch.pastorName)}

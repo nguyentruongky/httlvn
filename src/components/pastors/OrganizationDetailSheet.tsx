@@ -35,7 +35,7 @@ export function OrganizationDetailSheet({
                   className="w-full text-left flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 hover:bg-slate-50 transition-colors"
                 >
                   <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <User className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                    <User className="h-3.5 w-3.5 text-slate-900 shrink-0" />
                     <span className="min-w-0">
                       {pastor.title && <span className="block text-xs text-slate-500 leading-tight">{pastor.title}</span>}
                       <span className="block line-clamp-2 break-words text-xs font-medium text-slate-900 leading-tight">{pastor.name}</span>
