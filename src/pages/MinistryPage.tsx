@@ -69,9 +69,11 @@ type MinistryContactRecord = MinistryLeader & {
 type MinistryPageCache = {
   contacts: MinistryContactRecord[];
   approvedContacts: SubmittedContact[];
+  savedAt: number;
 };
 
 const MINISTRY_PAGE_CACHE_KEY = "httlvn:ministry-page:v1";
+const MINISTRY_PAGE_CACHE_TTL = 24 * 60 * 60 * 1000;
 const MINISTRY_FORM_DEPARTMENT_KEY = "httlvn:ministry-form-department:v1";
 
 function readMinistryFormDepartment() {
@@ -92,12 +94,15 @@ function readMinistryPageCache(): MinistryPageCache | undefined {
     if (
       !cached ||
       !Array.isArray(cached.contacts) ||
-      !Array.isArray(cached.approvedContacts)
+      !Array.isArray(cached.approvedContacts) ||
+      typeof cached.savedAt !== "number" ||
+      Date.now() - cached.savedAt > MINISTRY_PAGE_CACHE_TTL
     )
       return undefined;
     return {
       contacts: cached.contacts as MinistryContactRecord[],
       approvedContacts: cached.approvedContacts as SubmittedContact[],
+      savedAt: cached.savedAt,
     };
   } catch {
     return undefined;
@@ -172,6 +177,16 @@ export function MinistryPage({
   >(pageCache?.contacts ?? []);
   const ministries = groupMinistries(ministryContacts);
   const [selectedName, setSelectedName] = useState("");
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pageSwipeStart = useRef<{ x: number; y: number } | null>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const indicatorAnimation = useRef<Animation | null>(null);
+  const pagerRef = useRef<HTMLDivElement>(null);
+  const [pagerWidth, setPagerWidth] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [draggingPage, setDraggingPage] = useState(false);
+  const [tabPositions, setTabPositions] = useState<{ left: number; width: number }[]>([]);
   const [formOpen, setFormOpen] = useState(false);
   const [departmentOptionsOpen, setDepartmentOptionsOpen] = useState(false);
   const [churchOptionsOpen, setChurchOptionsOpen] = useState(false);
@@ -237,14 +252,79 @@ export function MinistryPage({
 
   const selectedMinistry =
     ministries.find(({ name }) => name === selectedName) ?? ministries[0];
-  const ministryPeople = selectedMinistry
-    ? [
-        ...selectedMinistry.workers,
-        ...approvedContacts.filter(
-          (contact) => contact.department === selectedName,
-        ),
-      ]
-    : [];
+  const selectedIndex = ministries.findIndex(
+    ({ name }) => name === selectedMinistry?.name,
+  );
+  const indicator = tabPositions[selectedIndex] ?? { left: 0, width: 0 };
+  const dragDirection = dragOffset < 0 ? 1 : -1;
+  const adjacentTab = tabPositions[selectedIndex + dragDirection];
+  const dragProgress = adjacentTab
+    ? Math.min(1, Math.abs(dragOffset) / (pagerWidth || 1))
+    : 0;
+  const indicatorLeft =
+    indicator.left +
+    (adjacentTab ? adjacentTab.left - indicator.left : 0) * dragProgress;
+  const indicatorWidth =
+    indicator.width +
+    (adjacentTab ? adjacentTab.width - indicator.width : 0) * dragProgress;
+  const animateIndicatorTo = (index: number) => {
+    const element = indicatorRef.current;
+    const target = tabPositions[index];
+    if (!element || !target) return;
+    const currentStyle = getComputedStyle(element);
+    const fromLeft = currentStyle.left;
+    const fromWidth = currentStyle.width;
+    indicatorAnimation.current?.cancel();
+    const animation = element.animate(
+      [
+        { left: fromLeft, width: fromWidth },
+        { left: `${target.left}px`, width: `${target.width}px` },
+      ],
+      { duration: 300, easing: "ease-out", fill: "both" },
+    );
+    indicatorAnimation.current = animation;
+    animation.onfinish = () => {
+      animation.cancel();
+      if (indicatorAnimation.current === animation) indicatorAnimation.current = null;
+    };
+  };
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    const activeTab = tabRefs.current[selectedIndex];
+    if (!tabs || !activeTab) return;
+    const updateIndicator = () =>
+      setTabPositions(tabRefs.current.map((tab) => ({
+        left: tab?.offsetLeft ?? 0,
+        width: tab?.offsetWidth ?? 0,
+      })));
+    updateIndicator();
+    const observer = new ResizeObserver(updateIndicator);
+    observer.observe(tabs);
+    observer.observe(activeTab);
+    tabs.scrollTo({
+      left: activeTab.offsetLeft - (tabs.clientWidth - activeTab.offsetWidth) / 2,
+      behavior: "smooth",
+    });
+    return () => observer.disconnect();
+  }, [selectedIndex, ministries.length]);
+  const finishPageSwipe = (x: number, y: number) => {
+    const start = pageSwipeStart.current;
+    pageSwipeStart.current = null;
+    const dx = start ? x - start.x : 0;
+    const isSwipe =
+      start &&
+      selectedIndex >= 0 &&
+      Math.abs(dx) >= Math.min(50, (pagerRef.current?.clientWidth ?? 300) * 0.2) &&
+      Math.abs(dx) >= Math.abs(y - start.y) * 1.3;
+    const nextIndex = isSwipe
+      ? Math.max(0, Math.min(ministries.length - 1, selectedIndex + (dx < 0 ? 1 : -1)))
+      : selectedIndex;
+    if (nextIndex >= 0) animateIndicatorTo(nextIndex);
+    setDraggingPage(false);
+    setDragOffset(0);
+    if (nextIndex >= 0) setSelectedName(ministries[nextIndex].name);
+  };
+  useEffect(() => () => indicatorAnimation.current?.cancel(), []);
   const filteredChurches = churches.filter((church) =>
     normalizeSearchQuery(church.name).startsWith(
       normalizeSearchQuery(churchSearch.trim()),
@@ -295,18 +375,36 @@ export function MinistryPage({
   useEffect(() => () => clearTimers(), []);
 
   useEffect(() => {
+    if (pageCache) return;
     let active = true;
-    fetch("/api/ministry-contacts")
-      .then(async (response) => {
+    Promise.all([
+      fetch("/api/ministry-contacts").then(async (response) => {
         if (!response.ok) throw new Error("Không thể tải danh sách mục vụ.");
-        return response.json() as Promise<{
-          contacts: MinistryContactRecord[];
-        }>;
-      })
-      .then((result) => {
+        return response.json() as Promise<{ contacts: MinistryContactRecord[] }>;
+      }),
+      fetch("/api/edit-requests/ministry-contacts").then(async (response) => {
+        if (!response.ok)
+          throw new Error("Failed to load approved ministry contacts");
+        return response.json() as Promise<{ contacts: SubmittedContact[] }>;
+      }),
+    ])
+      .then(([directory, approved]) => {
+        try {
+          window.localStorage.setItem(
+            MINISTRY_PAGE_CACHE_KEY,
+            JSON.stringify({
+              contacts: directory.contacts,
+              approvedContacts: approved.contacts,
+              savedAt: Date.now(),
+            }),
+          );
+        } catch {
+          // Restricted or full storage must not block the directory.
+        }
         if (!active) return;
-        setMinistryContacts(result.contacts);
-        const rows = groupMinistries(result.contacts);
+        setMinistryContacts(directory.contacts);
+        setApprovedContacts(approved.contacts);
+        const rows = groupMinistries(directory.contacts);
         setSelectedName((current) =>
           rows.some((item) => item.name === current)
             ? current
@@ -319,32 +417,10 @@ export function MinistryPage({
         );
       })
       .catch(() => {});
-    fetch("/api/edit-requests/ministry-contacts")
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error("Failed to load approved ministry contacts");
-        return response.json() as Promise<{ contacts: SubmittedContact[] }>;
-      })
-      .then((result) => {
-        if (active) setApprovedContacts(result.contacts);
-      })
-      .catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      window.localStorage.setItem(
-        MINISTRY_PAGE_CACHE_KEY,
-        JSON.stringify({ contacts: ministryContacts, approvedContacts }),
-      );
-    } catch {
-      // Restricted or full storage must not block the directory.
-    }
-  }, [ministryContacts, approvedContacts]);
+  }, [pageCache]);
 
   const loadChurches = async (
     department = selectedMinistry?.name ?? selectedName,
@@ -484,25 +560,42 @@ export function MinistryPage({
             </p>
           </header>
 
-          <div
-            className="hide-scrollbar flex gap-2 overflow-x-auto pb-1"
-            aria-label="Chọn mục vụ"
-          >
-            {ministries.map((ministry) => (
-              <button
-                key={ministry.name}
-                type="button"
-                onClick={() => setSelectedName(ministry.name)}
-                aria-pressed={selectedName === ministry.name}
-                className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-                  selectedName === ministry.name
-                    ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
-                }`}
-              >
-                {ministry.name}
-              </button>
-            ))}
+          <div className="overflow-hidden bg-white text-slate-900">
+            <div
+              ref={tabsRef}
+              role="tablist"
+              aria-label="Chọn mục vụ"
+              className="hide-scrollbar relative flex overflow-x-auto px-4 pt-4 sm:px-6"
+            >
+              {ministries.map((ministry, index) => (
+                <button
+                  key={ministry.name}
+                  ref={(element) => {
+                    tabRefs.current[index] = element;
+                  }}
+                  type="button"
+                  onClick={() => {
+                    animateIndicatorTo(index);
+                    setSelectedName(ministry.name);
+                  }}
+                  role="tab"
+                  aria-selected={selectedMinistry?.name === ministry.name}
+                  className={`shrink-0 px-4 pb-5 pt-3 text-sm font-semibold transition-colors sm:px-6 sm:text-base ${
+                    selectedMinistry?.name === ministry.name
+                      ? "text-black"
+                      : "text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  {ministry.name}
+                </button>
+              ))}
+              <span
+                ref={indicatorRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 h-1 rounded-t-full bg-black"
+                style={{ left: indicatorLeft, width: indicatorWidth }}
+              />
+            </div>
           </div>
 
           <p className="text-xs text-slate-500">Nhiệm kỳ 2027–2028</p>
@@ -782,7 +875,9 @@ export function MinistryPage({
         <section
           className={`relative z-10 min-h-svh w-full bg-white ${leaving ? "ministry-page-leave" : "ministry-page-enter"}`}
           onTouchStart={(event) => {
+            indicatorAnimation.current?.cancel();
             const touch = event.touches[0];
+            setPagerWidth(pagerRef.current?.clientWidth ?? 0);
             contactRouteSwipeStart.current =
               touch && touch.clientY <= 120
                 ? { x: touch.clientX, y: touch.clientY }
@@ -946,9 +1041,52 @@ export function MinistryPage({
         </section>
       )}
 
-      {!contactRoute && selectedMinistry && (
-        <section className="space-y-4">
-          {selectedMinistry.leader && (
+      {!contactRoute && ministries.length > 0 && (
+        <div
+          ref={pagerRef}
+          className="overflow-hidden touch-pan-y"
+          onTouchStart={(event) => {
+            const touch = event.touches[0];
+            pageSwipeStart.current = touch
+              ? { x: touch.clientX, y: touch.clientY }
+              : null;
+          }}
+          onTouchMove={(event) => {
+            const start = pageSwipeStart.current;
+            const touch = event.touches[0];
+            if (!start || !touch) return;
+            const dx = touch.clientX - start.x;
+            if (Math.abs(dx) <= Math.abs(touch.clientY - start.y)) return;
+            setDraggingPage(true);
+            setDragOffset(
+              (selectedIndex === 0 && dx > 0) ||
+              (selectedIndex === ministries.length - 1 && dx < 0)
+                ? dx * 0.25
+                : dx,
+            );
+          }}
+          onTouchEnd={(event) => {
+            const touch = event.changedTouches[0];
+            if (touch) finishPageSwipe(touch.clientX, touch.clientY);
+          }}
+          onTouchCancel={() => {
+            pageSwipeStart.current = null;
+            setDraggingPage(false);
+            setDragOffset(0);
+          }}
+        >
+          <div
+            className={`flex items-start ${draggingPage ? "" : "transition-transform duration-300 ease-out motion-reduce:transition-none"}`}
+            style={{ transform: `translateX(calc(-${selectedIndex * 100}% + ${dragOffset}px))` }}
+          >
+          {ministries.map((ministry, index) => {
+            const ministryPeople = [
+              ...ministry.workers,
+              ...approvedContacts.filter((contact) => contact.department === ministry.name),
+            ];
+            return (
+        <section key={ministry.name} aria-hidden={index !== selectedIndex} className="min-w-full space-y-4">
+          {ministry.leader && (
             <Card className="border-indigo-100 bg-indigo-50/60 p-4 sm:p-5">
               <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
                 Trưởng mục vụ
@@ -956,28 +1094,28 @@ export function MinistryPage({
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
                 <div>
                   <p className="font-semibold text-slate-900">
-                    {selectedMinistry.leader.name}
+                    {ministry.leader.name}
                   </p>
                   <p className="mt-0.5 text-sm text-slate-600">
-                    {formatChurchName(selectedMinistry.leader.church)}
+                    {formatChurchName(ministry.leader.church)}
                   </p>
-                  {selectedMinistry.leader.note && (
+                  {ministry.leader.note && (
                     <p className="mt-1 text-sm text-slate-500">
-                      {selectedMinistry.leader.note}
+                      {ministry.leader.note}
                     </p>
                   )}
                 </div>
                 <div className="flex min-w-0 flex-col items-start gap-2">
-                  {selectedMinistry.leader.email && (
+                  {ministry.leader.email && (
                     <ContactValue
                       type="email"
-                      value={selectedMinistry.leader.email}
+                      value={ministry.leader.email}
                     />
                   )}
-                  {selectedMinistry.leader.phone && (
+                  {ministry.leader.phone && (
                     <ContactValue
                       type="phone"
-                      value={selectedMinistry.leader.phone}
+                      value={ministry.leader.phone}
                     />
                   )}
                 </div>
@@ -1000,7 +1138,7 @@ export function MinistryPage({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => loadChurches(selectedMinistry.name)}
+                  onClick={() => loadChurches(ministry.name)}
                 >
                   Bổ sung thông tin
                 </Button>
@@ -1043,6 +1181,10 @@ export function MinistryPage({
             )}
           </div>
         </section>
+            );
+          })}
+          </div>
+        </div>
       )}
     </div>
   );
