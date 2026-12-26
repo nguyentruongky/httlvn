@@ -61,11 +61,12 @@ export type PastorItem = {
   }[];
 };
 
-type PastorFilter = "ALL" | "current" | "awaiting" | "retired";
+type PastorFilter = "ALL" | "current" | "awaiting" | "retired" | "widowed";
 
 function pastorCategory(person: PastorItem): PastorFilter | null {
   if (person.status === "retired") return "retired";
   if (person.status === "pending") return "awaiting";
+  if (person.status === "widowed") return "widowed";
   if (person.status === "active") return "current";
   return null;
 }
@@ -137,7 +138,7 @@ export function PastorPage({
     isFetching,
   } = usePastorDirectory(debouncedSearch, !pastor);
   const filterCounts = useMemo(() => {
-    const counts = { current: 0, awaiting: 0, retired: 0 };
+    const counts = { current: 0, awaiting: 0, retired: 0, widowed: 0 };
     for (const person of pastorList) {
       const category = pastorCategory(person);
       if (category && category !== "ALL") counts[category]++;
@@ -338,6 +339,7 @@ export function PastorPage({
                   { value: "current", label: `Đương nhiệm (${filterCounts.current})` },
                   { value: "awaiting", label: `Chờ nhiệm sở (${filterCounts.awaiting})` },
                   { value: "retired", label: `Trí sự (${filterCounts.retired})` },
+                  { value: "widowed", label: `Quả phụ Mục sư (${filterCounts.widowed})` },
                 ]}
               />
               {isPending && pastorList.length === 0 ? (
