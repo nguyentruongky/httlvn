@@ -112,6 +112,7 @@ export const pastorChanges = z
       .optional(),
     namSinh: year.optional(),
     pastorHistories: z.array(historyChange).min(1).max(50).optional(),
+    pastorHistoryRemovals: z.array(z.number().int().positive()).min(1).max(50).optional(),
   })
   .strict();
 export type JsonValue =

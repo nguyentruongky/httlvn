@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useMemo, useState, useRef, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   useDetailPopups,
@@ -7,6 +7,7 @@ import {
 import { api } from "@/lib/api";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SearchBar } from "@/components/ui/search-bar";
+import { FilterChips } from "@/components/ui/filter-chips";
 import { DirectoryCardSkeleton } from "@/components/details/DirectoryCardSkeleton";
 import { displayChurchName, displayPastorName } from "@/lib/utils";
 import { PastorListCard } from "@/components/pastors/PastorListCard";
@@ -60,6 +61,15 @@ export type PastorItem = {
   }[];
 };
 
+type PastorFilter = "ALL" | "current" | "awaiting" | "retired";
+
+function pastorCategory(person: PastorItem): PastorFilter | null {
+  if (person.status === "retired") return "retired";
+  if (person.status === "pending") return "awaiting";
+  if (person.status === "active") return "current";
+  return null;
+}
+
 type PastorPopupProps = {
   pastor?: PastorPreview;
   onClose?: () => void;
@@ -82,6 +92,7 @@ export function PastorPage({
   const { openChurch, openPastor } = useDetailPopups();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [pastorFilter, setPastorFilter] = useState<PastorFilter>("ALL");
   const { selectedPerson, setSelectedPerson, detailError, detailLoading } =
     usePastorDetail(pastor);
   const [selectedOrganization, setSelectedOrganization] = useState<any>(null);
@@ -125,6 +136,20 @@ export function PastorPage({
     isPending,
     isFetching,
   } = usePastorDirectory(debouncedSearch, !pastor);
+  const filterCounts = useMemo(() => {
+    const counts = { current: 0, awaiting: 0, retired: 0 };
+    for (const person of pastorList) {
+      const category = pastorCategory(person);
+      if (category && category !== "ALL") counts[category]++;
+    }
+    return counts;
+  }, [pastorList]);
+  const visiblePastors = useMemo(
+    () => pastorFilter === "ALL"
+      ? pastorList
+      : pastorList.filter((person) => pastorCategory(person) === pastorFilter),
+    [pastorList, pastorFilter],
+  );
 
   const handleChurchClick = (churchId: number | null) => {
     if (!churchId) return;
@@ -305,11 +330,21 @@ export function PastorPage({
                 onSubmit={handleSearchSubmit}
                 placeholder="Tìm tên Mục sư, Truyền đạo, số điện thoại hoặc Hội Thánh..."
               />
+              <FilterChips
+                value={pastorFilter}
+                onChange={(value) => setPastorFilter(value as PastorFilter)}
+                options={[
+                  { value: "ALL", label: `Tất cả (${totalPastors})` },
+                  { value: "current", label: `Đương nhiệm (${filterCounts.current})` },
+                  { value: "awaiting", label: `Chờ nhiệm sở (${filterCounts.awaiting})` },
+                  { value: "retired", label: `Trí sự (${filterCounts.retired})` },
+                ]}
+              />
               {isPending && pastorList.length === 0 ? (
                 <DirectoryCardSkeleton />
               ) : (
                 <div className="space-y-3">
-                  {pastorList.map((person) => (
+                  {visiblePastors.map((person) => (
                     <PastorListCard
                       key={person.name}
                       pastor={person}

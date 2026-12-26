@@ -179,7 +179,9 @@ export function EditRequestsPage() {
                   <tr key={key} className="border-t align-top">
                     <td className="p-2">
                       {key === "pastorHistories"
-                        ? "Thêm quá trình hầu việc Chúa"
+                        ? "Cập nhật quá trình hầu việc Chúa"
+                        : key === "pastorHistoryRemovals"
+                          ? "Xóa quá trình hầu việc Chúa"
                         : key === "pastorUpdates"
                           ? "Cập nhật giáo phẩm"
                           : key === "pastorRemovals"
@@ -196,7 +198,25 @@ export function EditRequestsPage() {
                       {formatChange(r.previousValues[key])}
                     </td>
                     <td className="p-2 whitespace-pre-wrap break-words">
-                      {formatChange(value)}
+                      {key === "pastorHistoryRemovals" && Array.isArray(value)
+                        ? value
+                            .map((id) => {
+                              const previous = r.previousValues[key];
+                              const history = Array.isArray(previous)
+                                ? previous.find(
+                                    (item) =>
+                                      typeof item === "object" &&
+                                      item !== null &&
+                                      !Array.isArray(item) &&
+                                      item.id === id,
+                                  )
+                                : null;
+                              return history && typeof history === "object" && !Array.isArray(history)
+                                ? `${history.workplace} (${history.startYear ?? "?"}–${history.endYear ?? "nay"})`
+                                : `#${id}`;
+                            })
+                            .join("\n")
+                        : formatChange(value)}
                     </td>
                   </tr>
                 ))}

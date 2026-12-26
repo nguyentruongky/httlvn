@@ -7,7 +7,7 @@ const DB_NAME = 'httlvn-home-directory';
 const STORE = 'records';
 const CHURCHES = 'churches';
 const PASTORS = 'pastors';
-const VERSION_KEY = 'httlvn:home-directory-version:v2';
+const VERSION_KEY = 'httlvn:home-directory-version:v3';
 let directoryLoad: Promise<HomeSearchResult[]> | null = null;
 
 export function loadHomeDirectory(): Promise<HomeSearchResult[]> {

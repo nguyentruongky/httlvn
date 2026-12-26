@@ -77,8 +77,12 @@ function displayHistoryWorkplace(
 }
 
 function buildInitialPositions(person: PastorItem): CurrentPosition[] {
+  const currentYear = new Date().getFullYear();
   const positions: CurrentPosition[] = (person.histories ?? [])
-    .filter((history) => history.endYear === null)
+    .filter(
+      (history) =>
+        history.endYear === null || history.endYear >= currentYear,
+    )
     .map((history) => ({
       historyId: history.id,
       role: history.title,
@@ -96,11 +100,24 @@ function buildInitialPositions(person: PastorItem): CurrentPosition[] {
     );
 
     if (!exists) {
+      const matchingHistory = (person.histories ?? [])
+        .filter(
+          (history) =>
+            normalizeWorkplaceKey(history.workplace) ===
+              normalizeWorkplaceKey(assignment.churchName) &&
+            history.title === assignment.role,
+        )
+        .sort(
+          (a, b) =>
+            (b.endYear ?? Infinity) - (a.endYear ?? Infinity) ||
+            (b.startYear ?? 0) - (a.startYear ?? 0),
+        )[0];
       positions.push({
+        historyId: matchingHistory?.id,
         role: assignment.role,
         workplace: assignment.churchName,
-        startYear: null,
-        endYear: null,
+        startYear: matchingHistory?.startYear ?? null,
+        endYear: matchingHistory?.endYear ?? null,
       });
     }
   }

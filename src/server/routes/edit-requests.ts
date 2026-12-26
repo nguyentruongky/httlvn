@@ -68,10 +68,25 @@ function describeChanges(request: RequestRow): string {
         return `Người phụ trách mục vụ (${formatChange(contact.department)}):\n- Họ tên: ${formatChange(contact.personName)}\n- Vai trò / ghi chú: ${formatChange(contact.note)}\n- Email: ${formatChange(contact.email)}\n- Điện thoại: ${formatChange(contact.phone)}`;
       }
       if (field === "pastorHistories" && Array.isArray(value)) {
-        return `Thêm quá trình hầu việc Chúa:\n${value
+        return `Cập nhật quá trình hầu việc Chúa:\n${value
           .map((item) => {
             const history = item as Record<string, unknown>;
             return `- ${history.churchOrOrgName} (${formatChange(history.startYear)}–${history.endYear == null ? "nay" : formatChange(history.endYear)})${history.role ? `, ${history.role}` : ""}`;
+          })
+          .join("\n")}`;
+      }
+      if (field === "pastorHistoryRemovals" && Array.isArray(value)) {
+        const previous = Array.isArray(request.previousValues[field])
+          ? request.previousValues[field]
+          : [];
+        return `Xóa quá trình hầu việc Chúa:\n${value
+          .map((id) => {
+            const history = previous.find(
+              (item) => typeof item === "object" && item !== null && !Array.isArray(item) && item.id === id,
+            );
+            return history && typeof history === "object" && !Array.isArray(history)
+              ? `- ${formatChange(history.workplace)} (${formatChange(history.startYear)}–${history.endYear == null ? "nay" : formatChange(history.endYear)})`
+              : `- #${id}`;
           })
           .join("\n")}`;
       }
@@ -204,7 +219,9 @@ export const editRequestsRoute = new Hono()
       }
     }
     if (body.targetType === "pastor") {
-      const histories = pastorChanges.parse(parsed.data).pastorHistories ?? [];
+      const pastorChange = pastorChanges.parse(parsed.data);
+      const histories = pastorChange.pastorHistories ?? [];
+      const removals = pastorChange.pastorHistoryRemovals ?? [];
       const existing = await db
         .select()
         .from(pastorHistories)
@@ -226,6 +243,18 @@ export const editRequestsRoute = new Hono()
         }
         historyIds.add(history.historyId);
       }
+      if (
+        new Set(removals).size !== removals.length ||
+        removals.some(
+          (id) =>
+            !existing.some((item) => item.id === id) || historyIds.has(id),
+        )
+      ) {
+        return c.json(
+          { error: "Giai đoạn hầu việc Chúa cần xóa không hợp lệ. Vui lòng đóng và mở lại biểu mẫu." },
+          400,
+        );
+      }
     }
     const current = target as unknown as Changes;
     const changes: Changes = {};
@@ -244,7 +273,7 @@ export const editRequestsRoute = new Hono()
                     .orderBy(asc(pastoralAssignments.id)),
                 ),
               )
-            : key === "pastorHistories"
+            : key === "pastorHistories" || key === "pastorHistoryRemovals"
               ? JSON.parse(
                   JSON.stringify(
                     await db
@@ -402,7 +431,7 @@ export const editRequestsRoute = new Hono()
           if (!target) fail("Thông tin gốc đã bị xóa.");
           const current = target as unknown as Changes;
           for (const [key, value] of Object.entries(request.previousValues)) {
-            if (key === "pastorHistories" && value === null) continue;
+            if ((key === "pastorHistories" || key === "pastorHistoryRemovals") && value === null) continue;
             const actual =
               key === "pastorUpdates" || key === "pastorRemovals"
                 ? await tx
@@ -411,7 +440,7 @@ export const editRequestsRoute = new Hono()
                     .where(eq(pastoralAssignments.churchId, request.targetId))
                     .orderBy(asc(pastoralAssignments.id))
                     .for("update")
-                : key === "pastorHistories"
+                : key === "pastorHistories" || key === "pastorHistoryRemovals"
                   ? await tx
                       .select()
                       .from(pastorHistories)
@@ -505,7 +534,7 @@ export const editRequestsRoute = new Hono()
               }
             }
           } else {
-            const { pastorHistories: histories, ...changes } =
+            const { pastorHistories: histories, pastorHistoryRemovals: removals, ...changes } =
               pastorChanges.parse(parsed.data);
             const merged = { ...current, ...changes };
             const searchText = normalizeSearchQuery(
@@ -597,6 +626,16 @@ export const editRequestsRoute = new Hono()
                   });
                 }
               }
+            }
+            for (const historyId of removals ?? []) {
+              await tx
+                .delete(pastorHistories)
+                .where(
+                  and(
+                    eq(pastorHistories.id, historyId),
+                    eq(pastorHistories.pastorId, request.targetId),
+                  ),
+                );
             }
           }
         }

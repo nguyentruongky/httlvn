@@ -295,6 +295,17 @@ export function EditRequestForm({
               (changes as Record<string, unknown>).pastorHistories =
                 validHistories;
             }
+            const removedHistoryIds = originalHistories.current
+              .filter(
+                (original) =>
+                  original.historyId !== undefined &&
+                  !histories.some((item) => item.id === original.id),
+              )
+              .map((original) => original.historyId!);
+            if (removedHistoryIds.length) {
+              (changes as Record<string, unknown>).pastorHistoryRemovals =
+                removedHistoryIds;
+            }
           } else {
             const validPastorUpdates = churchPastors
               .filter((p) => {
@@ -337,7 +348,7 @@ export function EditRequestForm({
           if (Object.keys(changes).length === 0) {
             setError(
               targetType === "pastor"
-                ? "Vui lòng thay đổi ít nhất một thông tin hoặc thêm quá trình hầu việc Chúa trước khi gửi."
+                ? "Vui lòng thay đổi ít nhất một thông tin hoặc thêm, sửa, xóa quá trình hầu việc Chúa trước khi gửi."
                 : "Vui lòng thay đổi ít nhất một thông tin hoặc cập nhật giáo phẩm trước khi gửi.",
             );
             return;

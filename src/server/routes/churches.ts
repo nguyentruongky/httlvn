@@ -155,7 +155,13 @@ export const churchesRoute = new Hono()
 
     const offset = (page - 1) * limit;
     const whereParts = [];
-    if (region !== 'ALL') whereParts.push(eq(regions.code, REGION_CODE_ALIASES[region] ?? region));
+    if (region !== 'ALL') {
+      const canonical = canonicalRegionCode(region);
+      const legacy = Object.entries(REGION_CODE_ALIASES)
+        .filter(([, code]) => code === canonical)
+        .map(([code]) => code);
+      whereParts.push(inArray(regions.code, [canonical, ...legacy]));
+    }
     if (form !== 'ALL') whereParts.push(eq(churches.form, form));
     if (legalType !== 'ALL') whereParts.push(eq(churches.legalType, legalType));
     if (province !== 'ALL') whereParts.push(ilike(churches.province, `%${province}%`));
@@ -249,7 +255,7 @@ export const churchesRoute = new Hono()
         shortName: item.name,
         parentChurchId: allBranches.find((branch) => branch.childChurchId === item.id)?.parentChurchId ?? null,
         parentChurchName: parentName,
-        regionCode: reg?.code ?? 'I',
+        regionCode: canonicalRegionCode(reg?.code),
         regionName: reg?.name ?? 'Khu vực I',
         foundedYear: item.foundedYear,
         newAddress: item.newAddress,

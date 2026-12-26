@@ -148,6 +148,13 @@
       "when": 1798588800000,
       "tag": "0020_2027_2028_ministry_contact_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798675200000,
+      "tag": "0021_pastor_histories_search_version",
+      "breakpoints": true
     }
   ]
 }
